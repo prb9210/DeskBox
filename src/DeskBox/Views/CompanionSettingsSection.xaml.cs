@@ -1677,7 +1677,12 @@ public sealed partial class CompanionSettingsSection : UserControl
                         return;
                     }
 
-                    await CompanionClient.PostJsonAsync("/api/pending/apply", PendingBatchJson(batchKey, targetId));
+                    (bool ok, string message) = await CompanionClient.PostJsonAsync("/api/pending/apply", PendingBatchJson(batchKey, targetId));
+                    if (!ok)
+                    {
+                        await ShowErrorAsync("整批归位没成功", message);
+                    }
+
                     await RefreshPendingAsync();
                 }));
                 rows.Add(header);
@@ -1728,7 +1733,12 @@ public sealed partial class CompanionSettingsSection : UserControl
                     }
 
                     string body = PendingJson(name, targetId);
-                    await CompanionClient.PostJsonAsync("/api/pending/apply", body);
+                    (bool ok, string message) = await CompanionClient.PostJsonAsync("/api/pending/apply", body);
+                    if (!ok)
+                    {
+                        await ShowErrorAsync("移动没成功", message);
+                    }
+
                     await RefreshPendingAsync();
                 }));
 
@@ -1981,6 +1991,20 @@ public sealed partial class CompanionSettingsSection : UserControl
 
     private static void AddHint(StackPanel host, string text) =>
         host.Children.Add(new TextBlock { Text = text, FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+
+    /// <summary>把引擎回的错误弹成对话框：点按钮没反应比弹错更糟，用户会以为卡了。</summary>
+    private async Task ShowErrorAsync(string title, string message)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = title,
+            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = "知道了",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        await dialog.ShowAsync();
+    }
 
 
     // ------------------------------------------------------- JSON (AOT-safe)
