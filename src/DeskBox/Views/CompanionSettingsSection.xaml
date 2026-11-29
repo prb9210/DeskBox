@@ -561,12 +561,33 @@
                         <FontIcon Glyph="&#xE8F1;" Style="{StaticResource CompanionCardIconStyle}" />
                         <TextBlock Text="待归类治理" Style="{StaticResource SettingTitleTextStyle}" VerticalAlignment="Center" />
                     </StackPanel>
-                    <Button Grid.Column="1" Click="RefreshPendingButton_Click" Content="刷新" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Click="AcceptAllPendingButton_Click" Content="全部采纳建议" VerticalAlignment="Center" />
+                        <Button Click="RefreshPendingButton_Click" Content="刷新" VerticalAlignment="Center" />
+                    </StackPanel>
                 </Grid>
-                <TextBlock Style="{StaticResource SettingDescriptionTextStyle}" Text="管家拿不准的文件和文件夹都在这里：每行选一个分类点「移动到这里」；建议只是默认值" />
+                <TextBlock x:Name="PendingHintText" Style="{StaticResource SettingDescriptionTextStyle}" Text="管家拿不准的文件和文件夹都在这里：建议对就点「全部采纳建议」，不对就单独选分类；采纳后这一族文件以后自动归位" TextWrapping="Wrap" />
             </StackPanel>
         </Border>
         <StackPanel x:Name="PendingList" Spacing="6" Margin="16,6,16,14" />
+
+        <Border Style="{StaticResource SettingsGroupStyle}" Padding="16,12">
+            <StackPanel Spacing="6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE8F1;" Style="{StaticResource CompanionCardIconStyle}" />
+                        <TextBlock Text="已学规则" Style="{StaticResource SettingTitleTextStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Click="RefreshLearnedButton_Click" Content="刷新" VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingDescriptionTextStyle}" Text="你每次确认，管家记住的是「概念词」而不是文件名（例如记住“成绩统计表”，而不是“期中（第1层次）成绩统计表”）。学错了就在这里删掉" />
+            </StackPanel>
+        </Border>
+        <StackPanel x:Name="LearnedList" Spacing="6" Margin="16,6,16,14" />
 
         <Border Style="{StaticResource SettingsGroupStyle}" Padding="16,12">
             <StackPanel Spacing="6">

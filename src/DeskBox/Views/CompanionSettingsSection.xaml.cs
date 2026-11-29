@@ -45,6 +45,7 @@ public sealed partial class CompanionSettingsSection : UserControl
             await RefreshPlanAsync();
             await RefreshConflictsAsync();
             await RefreshPendingAsync();
+            await RefreshLearnedAsync();
             await RefreshProposalsAsync();
             await LoadLedgerAsync();
         };
@@ -1997,6 +1998,127 @@ public sealed partial class CompanionSettingsSection : UserControl
 
             return rows;
         }, "没有待归类文件");
+    }
+
+    /// <summary>
+    /// 一键采纳：把「管家建议的目录」按目录分组，一组一次提交。用户不用逐条点，
+    /// 采纳过的会按概念学习（记住“成绩统计表”而不是整个文件名），下次同族自动归位。
+    /// </summary>
+    private async void AcceptAllPendingButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using JsonDocument? doc = await CompanionClient.GetJsonAsync("/api/pending");
+            if (doc is null || !doc.RootElement.TryGetProperty("items", out JsonElement items) ||
+                items.ValueKind != JsonValueKind.Array)
+            {
+                return;
+            }
+
+            Dictionary<string, List<string>> groups = new();
+            foreach (JsonElement item in items.EnumerateArray())
+            {
+                string id = Str(item, "suggest_id");
+                string name = Str(item, "name");
+                if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
+
+                if (!groups.TryGetValue(id, out List<string>? list))
+                {
+                    groups[id] = list = new List<string>();
+                }
+
+                list.Add(name);
+            }
+
+            if (groups.Count == 0)
+            {
+                return;
+            }
+
+            int moved = 0;
+            foreach (KeyValuePair<string, List<string>> group in groups)
+            {
+                string body = PendingBatchJson(group.Value, group.Key);
+                (bool ok, _) = await CompanionClient.PostJsonAsync("/api/pending/apply", body);
+                if (ok)
+                {
+                    moved += group.Value.Count;
+                }
+            }
+
+            await RefreshPendingAsync();
+            await RefreshLearnedAsync();
+            PendingHintText.Text = moved > 0
+                ? "已按建议归位 " + moved + " 项，并记下对应规则。"
+                : "采纳失败，请检查管家引擎是否在运行。";
+        }
+        catch (Exception ex)
+        {
+            PendingHintText.Text = "出错：" + ex.Message;
+        }
+    }
+
+    private async void RefreshLearnedButton_Click(object sender, RoutedEventArgs e) => await RefreshLearnedAsync();
+
+    /// <summary>已学规则：能看能删。学错了不透明，比不学更可怕。</summary>
+    private async Task RefreshLearnedAsync()
+    {
+        await FillListAsync(LearnedList, "/api/learned", root =>
+        {
+            var rows = new List<RowModel>();
+            if (!root.TryGetProperty("rules", out JsonElement rules) || rules.ValueKind != JsonValueKind.Array)
+            {
+                return rows;
+            }
+
+            foreach (JsonElement rule in rules.EnumerateArray())
+            {
+                string key = Str(rule, "key");
+                string dir = Str(rule, "dir");
+                if (string.IsNullOrEmpty(key))
+                {
+                    continue;
+                }
+
+                var row = new RowModel
+                {
+                    Title = key + "  →  " + (string.IsNullOrEmpty(dir) ? Str(rule, "path_id") : dir),
+                    Detail = "确认 " + (int)Num(rule, "confirmed") + " 次"
+                };
+                row.Buttons.Add(("删除", async () =>
+                {
+                    await CompanionClient.DeleteAsync("/api/learned?key=" + Uri.EscapeDataString(key));
+                    await RefreshLearnedAsync();
+                }));
+                rows.Add(row);
+            }
+
+            return rows;
+        }, "还没有学过任何规则");
+    }
+
+    /// <summary>一次提交同一目录下的多个名字。</summary>
+    private static string PendingBatchJson(List<string> names, string pathId)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteStartArray("names");
+            foreach (string name in names)
+            {
+                writer.WriteStringValue(name);
+            }
+
+            writer.WriteEndArray();
+            writer.WriteString("path_id", pathId);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     private async void RefreshPendingButton_Click(object sender, RoutedEventArgs e) => await RefreshPendingAsync();

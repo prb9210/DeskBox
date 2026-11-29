@@ -142,6 +142,24 @@ public static class CompanionClient
         }
     }
 
+    /// <summary>DELETE，用于删掉一条已学规则。</summary>
+    public static async Task<(bool Ok, string Message)> DeleteAsync(
+        string path,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using System.Net.Http.HttpResponseMessage response =
+                await Http.DeleteAsync(BaseUrl + path, cancellationToken).ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            return (response.IsSuccessStatusCode, body);
+        }
+        catch (Exception ex)
+        {
+            return (false, "连不上管家引擎：" + ex.Message);
+        }
+    }
+
     /// <summary>PUTs a JSON body (used by the cross-machine layout channel).</summary>
     public static async Task<(bool Ok, string Message)> PutJsonAsync(
         string path,
