@@ -704,7 +704,6 @@ public sealed partial class CompanionSettingsSection : UserControl
                     return;
                 }
 
-                body["dryRun"] = false;
                 include = picked;
             }
 
