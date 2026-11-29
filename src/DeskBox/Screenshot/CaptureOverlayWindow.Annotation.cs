@@ -433,6 +433,11 @@ internal sealed partial class CaptureOverlayWindow
             return;
         }
 
+        if (draft.Tool == ScreenshotTool.Mosaic)
+        {
+            draft.Rect = ItemBounds(draft);
+        }
+
         _items.Add(draft);
         _redo.Clear();
         RenderAnnotations();
@@ -765,12 +770,24 @@ internal sealed partial class CaptureOverlayWindow
 
             case ScreenshotTool.Mosaic:
             {
+                Rect rect = ItemBounds(item);
                 if (item.MosaicSource is null)
                 {
-                    return null;
+                    var placeholder = new Rectangle
+                    {
+                        Width = Math.Max(1, rect.Width),
+                        Height = Math.Max(1, rect.Height),
+                        Stroke = stroke,
+                        StrokeThickness = 1,
+                        StrokeDashArray = new DoubleCollection { 4, 3 },
+                        Fill = new SolidColorBrush(Color.FromArgb(36, 255, 255, 255)),
+                        IsHitTestVisible = false
+                    };
+                    Canvas.SetLeft(placeholder, rect.X);
+                    Canvas.SetTop(placeholder, rect.Y);
+                    return placeholder;
                 }
 
-                Rect rect = ItemBounds(item);
                 var image = new Image
                 {
                     Source = item.MosaicSource,
@@ -791,11 +808,6 @@ internal sealed partial class CaptureOverlayWindow
 
     private static Rect ItemBounds(AnnotationItem item)
     {
-        if (item.Tool == ScreenshotTool.Mosaic)
-        {
-            return item.Rect;
-        }
-
         if (item.Points.Count == 0)
         {
             return default;
