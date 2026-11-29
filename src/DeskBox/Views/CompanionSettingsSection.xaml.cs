@@ -702,7 +702,9 @@ public sealed partial class CompanionSettingsSection : UserControl
             int count = moves.GetArrayLength();
 
             List<string> lines = new();
-            foreach (JsonElement m in moves)
+            // JsonElement 没有 GetEnumerator，必须显式 EnumerateArray()
+            // （AOT retail 下 foreach 直接报 CS1579）。
+            foreach (JsonElement m in moves.EnumerateArray())
             {
                 if (lines.Count >= 200)
                 {
