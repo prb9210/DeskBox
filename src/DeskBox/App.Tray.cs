@@ -60,6 +60,26 @@ public partial class App
             companionPanelItem,
             () => RunTraySettingsActionAsync(contextMenu, OpenCompanionPanelFromTray));
 
+        var screenshotItem = new MenuFlyoutItem
+        {
+            Text = "截图（F1）",
+            Width = TrayMenuItemWidth,
+            Icon = new FontIcon { Glyph = "\uE722" }
+        };
+        AttachTrayMenuItemInteraction(
+            screenshotItem,
+            () => RunTraySettingsActionAsync(contextMenu, () => _ = CaptureRegionAsync()));
+
+        var pinItem = new MenuFlyoutItem
+        {
+            Text = "贴图（F3）",
+            Width = TrayMenuItemWidth,
+            Icon = new FontIcon { Glyph = "\uE840" }
+        };
+        AttachTrayMenuItemInteraction(
+            pinItem,
+            () => RunTraySettingsActionAsync(contextMenu, () => _ = PinClipboardAsync()));
+
         var drawerItem = new MenuFlyoutItem
         {
             Text = DrawerSettings.Visible ? "隐藏悬浮球" : "显示悬浮球",
@@ -170,6 +190,8 @@ public partial class App
 
         _trayCreateWidgetItems.Clear();
         contextMenu.Items.Add(organizeDesktopItem);
+        contextMenu.Items.Add(screenshotItem);
+        contextMenu.Items.Add(pinItem);
         contextMenu.Items.Add(companionPanelItem);
         contextMenu.Items.Add(drawerItem);
         contextMenu.Items.Add(showAllWidgetsItem);

@@ -260,6 +260,10 @@ internal sealed partial class CaptureOverlayWindow
                 presenter.IsMaximizable = false;
             }
 
+            // Keep the capture surface out of Alt+Tab / the taskbar.
+            int style = Win32Helper.GetWindowLong(hwnd, Win32Helper.GWL_EXSTYLE);
+            _ = Win32Helper.SetWindowLong(hwnd, Win32Helper.GWL_EXSTYLE, style | Win32Helper.WS_EX_TOOLWINDOW);
+
         }
         catch (Exception ex)
         {

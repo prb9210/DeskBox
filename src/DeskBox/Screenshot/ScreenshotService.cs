@@ -29,6 +29,7 @@ internal sealed class ScreenshotService
     }
 
     private ScreenshotSettings _settings = ScreenshotSettings.Load();
+    private bool _capturing;
 
     public ScreenshotSettings Settings => _settings;
 
@@ -37,6 +38,12 @@ internal sealed class ScreenshotService
 
     public async Task CaptureRegionAsync()
     {
+        if (_capturing)
+        {
+            return;
+        }
+
+        _capturing = true;
         ReloadSettings();
         try
         {
@@ -46,16 +53,7 @@ internal sealed class ScreenshotService
             _app.HideDrawerForCapture();
             await Task.Delay(70);
 
-            SoftwareBitmap? bitmap;
-            try
-            {
-                bitmap = ScreenCapture.CaptureVirtualScreen(out bounds);
-            }
-            finally
-            {
-                _app.ShowDrawerAfterCapture();
-            }
-
+            SoftwareBitmap? bitmap = ScreenCapture.CaptureVirtualScreen(out bounds);
             if (bitmap is null)
             {
                 _app.NotifyScreenshot("!", "截图失败", "无法抓取屏幕内容");
@@ -76,6 +74,14 @@ internal sealed class ScreenshotService
         {
             App.Log($"[Screenshot] capture region failed: {ex.Message}");
             _app.NotifyScreenshot("!", "截图失败", ex.Message);
+        }
+        finally
+        {
+            // Restore the ball only after the overlay is gone: AppWindow.Show()
+            // activates the drawer and would steal focus from the capture surface,
+            // killing Enter/Esc mid-edit.
+            _app.ShowDrawerAfterCapture();
+            _capturing = false;
         }
     }
 

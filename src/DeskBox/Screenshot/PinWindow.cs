@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using DeskBox.Platform;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Foundation;
 using Windows.Graphics;
@@ -94,12 +95,21 @@ internal sealed class PinWindow
             presenter.IsMaximizable = false;
         }
 
+        int exStyle = Win32Helper.GetWindowLong(hwnd, Win32Helper.GWL_EXSTYLE);
+        _ = Win32Helper.SetWindowLong(hwnd, Win32Helper.GWL_EXSTYLE, exStyle | Win32Helper.WS_EX_TOOLWINDOW);
+
+        var work = DisplayArea.GetFromWindowId(id, DisplayAreaFallback.Primary).WorkArea;
+
+        double width = Math.Max(80, _width / _scale);
+        double height = Math.Max(60, _height / _scale);
+        double maxWidth = work.Width * 0.7;
+        double maxHeight = work.Height * 0.7;
+        double factor = Math.Min(1.0, Math.Min(maxWidth / width, maxHeight / height));
         var size = new SizeInt32
         {
-            Width = Math.Max(80, (int)Math.Round(_width / _scale)),
-            Height = Math.Max(60, (int)Math.Round(_height / _scale))
+            Width = Math.Max(80, (int)Math.Round(width * factor)),
+            Height = Math.Max(60, (int)Math.Round(height * factor))
         };
-        var work = DisplayArea.GetFromWindowId(id, DisplayAreaFallback.Primary).WorkArea;
         int x = work.X + ((work.Width - size.Width) / 2);
         int y = work.Y + ((work.Height - size.Height) / 2);
         _appWindow.MoveAndResize(new RectInt32(x, y, size.Width, size.Height));
