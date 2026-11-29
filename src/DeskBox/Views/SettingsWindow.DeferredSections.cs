@@ -106,6 +106,9 @@ public sealed partial class SettingsWindow
             case DesktopOrganizationSettingsSection organizationSettings:
                 organizationSettings.Configure(_widgetActions, _appActions, _hWnd);
                 break;
+            case DiskCleanSettingsSection diskCleanSettings:
+                diskCleanSettings.Configure(_hWnd);
+                break;
         }
 
         // Pilot pattern for retiring the shell binding facade: sections whose

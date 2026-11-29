@@ -117,6 +117,7 @@ public sealed partial class SettingsWindow : Window
             ["WeatherSettings"] = new("WeatherSettings", "Settings.Weather.Title", "FeatureWidgets", "FeatureWidgets"),
             ["GlanceSettings"] = new("GlanceSettings", "Glance.Settings.Title", "FeatureWidgets", "FeatureWidgets"),
             ["SearchSettings"] = new("SearchSettings", "Settings.Search.Title", "FeatureWidgets", "FeatureWidgets"),
+            ["DiskCleanSettings"] = new("DiskCleanSettings", "系统盘清理", null, "DiskCleanSettings"),
             ["AppearanceMaterialSettings"] = new("AppearanceMaterialSettings", "Settings.Material.Title", "Appearance", "Appearance"),
             ["AppearanceDensitySettings"] = new("AppearanceDensitySettings", "Settings.Density.Title", "Appearance", "Appearance"),
             ["AppearanceWindowSettings"] = new("AppearanceWindowSettings", "Settings.Group.AppVisual.Title", "Appearance", "Appearance"),
@@ -282,6 +283,7 @@ public sealed partial class SettingsWindow : Window
         CollectResponsiveRows(SettingsRoot);
         SettingsRoot.Loaded += SettingsRoot_Loaded;
         InsertCompanionNavItem();
+        InsertDiskCleanNavItem();
         LogConstructionCheckpoint("bindings-and-responsive-tree");
 
         WindowsCompatibilityService.ApplySafeBackdrop(this);
@@ -442,6 +444,39 @@ public sealed partial class SettingsWindow : Window
         {
             if (SettingsNavigationView.MenuItems[i] is NavigationViewItem candidate &&
                 (string?)candidate.Tag == "FeatureWidgets")
+            {
+                insertAt = i;
+                break;
+            }
+        }
+
+        SettingsNavigationView.MenuItems.Insert(insertAt, item);
+    }
+
+    /// <summary>系统盘清理是独立标签：和「维护」同级。同样用代码插入，
+    /// XAML 里手写没有本地化键的项会在导航重建时被丢掉。</summary>
+    private void InsertDiskCleanNavItem()
+    {
+        foreach (object entry in SettingsNavigationView.MenuItems)
+        {
+            if (entry is NavigationViewItem existing && (string?)existing.Tag == "DiskCleanSettings")
+            {
+                return;
+            }
+        }
+
+        var item = new NavigationViewItem
+        {
+            Tag = "DiskCleanSettings",
+            Content = "系统盘清理",
+            Icon = new FontIcon { Glyph = "\uEDA2" },
+        };
+
+        int insertAt = SettingsNavigationView.MenuItems.Count;
+        for (int i = 0; i < SettingsNavigationView.MenuItems.Count; i++)
+        {
+            if (SettingsNavigationView.MenuItems[i] is NavigationViewItem candidate &&
+                (string?)candidate.Tag == "Maintenance")
             {
                 insertAt = i;
                 break;

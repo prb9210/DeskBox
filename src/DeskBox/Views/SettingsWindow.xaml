@@ -2474,6 +2474,9 @@ Text="DeskBox" />
                     <DataTemplate x:Key="SearchSettingsSectionTemplate" x:DataType="viewModels:SettingsViewModel">
                         <sections:SearchSettingsSection x:Name="SearchSettingsSection" Visibility="Collapsed" />
                     </DataTemplate>
+                    <DataTemplate x:Key="DiskCleanSettingsSectionTemplate" x:DataType="viewModels:SettingsViewModel">
+                        <sections:DiskCleanSettingsSection x:Name="DiskCleanSettingsSection" Visibility="Collapsed" />
+                    </DataTemplate>
                     <DataTemplate x:Key="PerformanceSettingsSectionTemplate" x:DataType="viewModels:SettingsViewModel">
                         <StackPanel
                     x:Name="PerformanceSettingsSection"

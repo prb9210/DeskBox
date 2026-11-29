@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="DeskBox.Views.SettingsSections.DiskCleanSettingsSection"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Styles/SettingsOverviewResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel Style="{StaticResource SectionPanelStyle}">
+        <InfoBar
+            x:Name="CleanStatusInfo"
+            IsClosable="True"
+            IsOpen="False" />
+
+        <TextBlock Text="系统盘清理" Style="{StaticResource SectionTitleTextStyle}" />
+        <TextBlock
+            Margin="0,2,0,0"
+            Style="{StaticResource SettingDescriptionTextStyle}"
+            Text="只清能自己长回来的文件。个人文档、聊天记录、同步目录不在清理范围内，每一项都写清「删什么、为什么能删」。"
+            TextWrapping="Wrap" />
+
+        <!-- 磁盘用量：可用 / 已用 + 一条细进度条，和悬浮球的强调色保持一致 -->
+        <Border
+            Margin="0,12,0,0"
+            Padding="16,12"
+            Style="{StaticResource SettingsGroupStyle}">
+            <StackPanel Spacing="8">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="16" Glyph="&#xEDA2;" />
+                        <TextBlock x:Name="DiskDriveText" Text="系统盘" Style="{StaticResource SettingTitleTextStyle}" />
+                    </StackPanel>
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
+                        <TextBlock x:Name="DiskFreeText" Style="{StaticResource SettingTitleTextStyle}" Text="—" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Style="{StaticResource SettingDescriptionTextStyle}"
+                            Text="可用" />
+                    </StackPanel>
+                </Grid>
+                <ProgressBar
+                    x:Name="DiskBar"
+                    Height="4"
+                    Maximum="100"
+                    Minimum="0"
+                    Value="0" />
+                <TextBlock
+                    x:Name="DiskDetailText"
+                    Style="{StaticResource SettingDescriptionTextStyle}"
+                    Text="正在扫描…"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel
+            x:Name="ItemListPanel"
+            Margin="0,12,0,0"
+            Spacing="6" />
+
+        <TextBlock
+            Margin="0,18,0,0"
+            Style="{StaticResource SettingsSubsectionTitleTextStyle}"
+            Text="系统瘦身" />
+        <TextBlock
+            Style="{StaticResource SettingDescriptionTextStyle}"
+            Text="这几项要管理员权限，只有按钮，永远不会自动执行。"
+            TextWrapping="Wrap" />
+        <StackPanel
+            x:Name="SlimPanel"
+            Margin="0,8,0,0"
+            Spacing="4" />
+        <StackPanel
+            x:Name="SlimProgressPanel"
+            Margin="0,8,0,0"
+            Spacing="6"
+            Visibility="Collapsed">
+            <ProgressBar
+                x:Name="SlimProgressBar"
+                Maximum="100"
+                Minimum="0" />
+            <TextBlock x:Name="SlimStageText" Style="{StaticResource SettingDescriptionTextStyle}" />
+        </StackPanel>
+
+        <TextBlock
+            Margin="0,18,0,0"
+            Style="{StaticResource SettingsSubsectionTitleTextStyle}"
+            Text="定时自动清理" />
+        <Border
+            Margin="0,6,0,0"
+            Padding="16,12"
+            Style="{StaticResource SettingsGroupStyle}">
+            <StackPanel Spacing="10">
+                <Grid>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="按计划自动清理" Style="{StaticResource SettingTitleTextStyle}" />
+                        <TextBlock
+                            Style="{StaticResource SettingDescriptionTextStyle}"
+                            Text="只在可用空间低于阈值时动手；空间够就一次都不清。只清临时文件、缓存这类能再生的内容。"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch
+                        x:Name="ScheduleToggle"
+                        HorizontalAlignment="Right"
+                        MinWidth="0"
+                        OffContent=""
+                        OnContent=""
+                        Toggled="ScheduleToggle_Toggled" />
+                </Grid>
+
+                <StackPanel
+                    x:Name="ScheduleDetailPanel"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <ComboBox
+                        x:Name="ScheduleWeekdayCombo"
+                        MinWidth="104"
+                        SelectionChanged="ScheduleWeekdayCombo_SelectionChanged" />
+                    <TimePicker
+                        x:Name="ScheduleTimePicker"
+                        ClockIdentifier="24HourClock"
+                        MinWidth="120"
+                        TimeChanged="ScheduleTimePicker_TimeChanged" />
+                    <NumberBox
+                        x:Name="ScheduleThresholdBox"
+                        MinWidth="132"
+                        Minimum="1"
+                        Maximum="500"
+                        SpinButtonPlacementMode="Compact"
+                        ValueChanged="ScheduleThresholdBox_ValueChanged" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SettingDescriptionTextStyle}"
+                        Text="GB 以下才清理" />
+                </StackPanel>
+
+                <TextBlock
+                    x:Name="ScheduleStateText"
+                    Style="{StaticResource SettingDescriptionTextStyle}"
+                    Text="上次自动清理：从未执行"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel
+            Margin="0,16,0,0"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                x:Name="RescanButton"
+                Click="RescanButton_Click"
+                Content="重新扫描"
+                Style="{StaticResource ActionButtonStyle}" />
+            <Button
+                x:Name="CleanButton"
+                Click="CleanButton_Click"
+                Content="清理所选"
+                Style="{StaticResource AccentActionButtonStyle}" />
+            <TextBlock
+                x:Name="SelectionText"
+                VerticalAlignment="Center"
+                Style="{StaticResource SettingDescriptionTextStyle}"
+                Text="尚未扫描" />
+        </StackPanel>
+
+        <ProgressBar
+            x:Name="BusyBar"
+            Margin="0,8,0,0"
+            IsIndeterminate="True"
+            Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>
