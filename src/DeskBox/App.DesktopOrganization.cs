@@ -65,7 +65,6 @@ public partial class App
         ScheduleLightMemoryCleanup(completedHeavyOperation: true);
         ScheduleBackgroundMemoryCleanup("desktop-organization-closed");
     }
-}
 
     /// <summary>companion\config.json 里有 library，说明引擎在管这个库。</summary>
     private static bool EngineOwnsLibrary()
@@ -104,3 +103,4 @@ public partial class App
             System.Diagnostics.Debug.WriteLine("引擎整理失败：" + ex.Message);
         }
     }
+}
