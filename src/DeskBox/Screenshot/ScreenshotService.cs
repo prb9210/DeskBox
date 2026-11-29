@@ -264,7 +264,10 @@ internal sealed class ScreenshotService
         {
             CaptureBounds bounds = ScreenCapture.GetVirtualScreenBounds();
             double scale = ScreenCapture.GetScaleAt(bounds.X, bounds.Y);
+            pin.PrepareForCapture();
+            await Task.Delay(40);
             SoftwareBitmap? frame = ScreenCapture.CaptureVirtualScreen(out bounds);
+            pin.RestoreAfterCapture();
             if (frame is null)
             {
                 _app.NotifyScreenshot("!", "无法编辑贴图", "抓屏失败");

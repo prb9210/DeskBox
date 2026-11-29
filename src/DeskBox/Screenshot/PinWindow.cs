@@ -32,6 +32,7 @@ internal sealed class PinWindow
     private readonly Image _image;
     private readonly Border _frame;
     private readonly Border _groupRing;
+    private readonly Button _close;
     private readonly Button _keySink = new();
     private readonly double _scale;
 
@@ -62,7 +63,7 @@ internal sealed class PinWindow
             VerticalAlignment = VerticalAlignment.Stretch
         };
 
-        var close = new Button
+        _close = new Button
         {
             Width = 24,
             Height = 24,
@@ -76,14 +77,14 @@ internal sealed class PinWindow
             Margin = new Thickness(0, 6, 6, 0),
             Opacity = 0
         };
-        ToolTipService.SetToolTip(close, "关闭（Esc）");
-        close.Click += (_, _) => Close();
+        ToolTipService.SetToolTip(_close, "关闭（Esc）");
+        _close.Click += (_, _) => Close();
 
         var overlay = new Grid();
         overlay.Children.Add(_image);
-        overlay.Children.Add(close);
-        overlay.PointerEntered += (_, _) => close.Opacity = 1;
-        overlay.PointerExited += (_, _) => close.Opacity = 0;
+        overlay.Children.Add(_close);
+        overlay.PointerEntered += (_, _) => _close.Opacity = 1;
+        overlay.PointerExited += (_, _) => _close.Opacity = 0;
 
         _groupRing = new Border
         {
@@ -198,6 +199,23 @@ internal sealed class PinWindow
         _width = bitmap.PixelWidth;
         _height = bitmap.PixelHeight;
         await _source.SetBitmapAsync(bitmap);
+    }
+
+    /// <summary>
+    /// Strip the 1 px frame and the hover-only close button before a re-capture, so
+    /// the annotation base is the image itself rather than a picture of the window.
+    /// </summary>
+    public void PrepareForCapture()
+    {
+        _frame.BorderThickness = new Thickness(0);
+        _close.Opacity = 0;
+        _groupRing.Visibility = Visibility.Collapsed;
+    }
+
+    public void RestoreAfterCapture()
+    {
+        _frame.BorderThickness = new Thickness(1);
+        _groupRing.Visibility = GroupId == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public void MoveBy(int dx, int dy)
