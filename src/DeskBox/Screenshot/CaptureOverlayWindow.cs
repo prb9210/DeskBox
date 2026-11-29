@@ -65,6 +65,7 @@ internal sealed partial class CaptureOverlayWindow
     private ResizeEdge _resizeEdge;
     private DateTime _lastClickAt = DateTime.MinValue;
     private Point _lastClickPoint;
+    private Point _cursorPoint;
     private bool _closed;
 
     private enum DragMode
@@ -362,6 +363,17 @@ internal sealed partial class CaptureOverlayWindow
             return;
         }
 
+        // Alt+click picks the colour under the cursor (Snipaste's eyedropper habit).
+        bool alt = (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu) &
+                    Windows.UI.Core.CoreVirtualKeyStates.Down) == Windows.UI.Core.CoreVirtualKeyStates.Down;
+        if (alt)
+        {
+            Color picked = SampleColor(point);
+            SetColor($"#{picked.R:X2}{picked.G:X2}{picked.B:X2}");
+            _dragMode = DragMode.None;
+            return;
+        }
+
         if (_tool == ScreenshotTool.None)
         {
             _dragMode = DragMode.MovingSelection;
@@ -385,6 +397,7 @@ internal sealed partial class CaptureOverlayWindow
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
     {
         Point point = e.GetCurrentPoint(_root).Position;
+        _cursorPoint = point;
         if (_hasSelection)
         {
             ShowMagnifier(point);
@@ -646,7 +659,24 @@ internal sealed partial class CaptureOverlayWindow
         _sizeText.Text = $"宽 {width} × 高 {height} px";
         int x = (int)Math.Round((_bounds.X + (_selection.X * _scale)));
         int y = (int)Math.Round((_bounds.Y + (_selection.Y * _scale)));
-        _posText.Text = $"x {x} · y {y} · {Math.Round(_scale * 100)}%";
+        Color sample = SampleColor(_cursorPoint);
+        _posText.Text = $"x {x} · y {y} · #{sample.R:X2}{sample.G:X2}{sample.B:X2}";
+    }
+
+    /// <summary>Colour under a DIP point, straight from the frozen frame (never a second GDI grab).</summary>
+    private Color SampleColor(Point dip)
+    {
+        int width = _source.PixelWidth;
+        int height = _source.PixelHeight;
+        int x = Math.Clamp((int)Math.Round(dip.X * _scale), 0, Math.Max(0, width - 1));
+        int y = Math.Clamp((int)Math.Round(dip.Y * _scale), 0, Math.Max(0, height - 1));
+        int index = ((y * width) + x) * 4;
+        if (index < 0 || index + 3 >= _pixels.Length)
+        {
+            return Color.FromArgb(255, 0, 0, 0);
+        }
+
+        return Color.FromArgb(255, _pixels[index + 2], _pixels[index + 1], _pixels[index]);
     }
 
     private void RebuildDim()
