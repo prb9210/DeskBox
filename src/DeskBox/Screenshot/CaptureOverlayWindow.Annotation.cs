@@ -172,7 +172,7 @@ internal sealed partial class CaptureOverlayWindow
         _settings.LastColor = hex;
         _settings.Save();
         RefreshPropsSelection();
-        _root.Focus(FocusState.Programmatic);
+        _keySink.Focus(FocusState.Programmatic);
     }
 
     private void SetStroke(double width)
@@ -180,7 +180,7 @@ internal sealed partial class CaptureOverlayWindow
         _settings.LastStrokeWidth = width;
         _settings.Save();
         RefreshPropsSelection();
-        _root.Focus(FocusState.Programmatic);
+        _keySink.Focus(FocusState.Programmatic);
     }
 
     private void RefreshPropsSelection()
@@ -250,7 +250,7 @@ internal sealed partial class CaptureOverlayWindow
     {
         _tool = tool;
         UpdateChromeForTool();
-        _root.Focus(FocusState.Programmatic);
+        _keySink.Focus(FocusState.Programmatic);
     }
 
     private void UpdateChromeForTool()

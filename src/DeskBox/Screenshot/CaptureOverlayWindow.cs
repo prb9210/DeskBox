@@ -46,6 +46,7 @@ internal sealed partial class CaptureOverlayWindow
     private readonly Canvas _dimLayer = new();
     private readonly Canvas _annotationCanvas = new();
     private readonly Canvas _chrome = new();
+    private readonly Button _keySink = new();
     private readonly Rectangle _selectionBorder;
     private readonly List<Rectangle> _handles = new();
     private readonly Border _sizeBadge;
@@ -98,7 +99,6 @@ internal sealed partial class CaptureOverlayWindow
 
         _window = new Window();
         _root.Background = new SolidColorBrush(Color.FromArgb(255, 0, 0, 0));
-        _root.IsTabStop = true;
 
         _screenImage.Stretch = Stretch.Fill;
         _screenImage.Width = bounds.Width / _scale;
@@ -214,10 +214,23 @@ internal sealed partial class CaptureOverlayWindow
         _dimLayer.Width = bounds.Width / _scale;
         _dimLayer.Height = bounds.Height / _scale;
 
+        // Keyboard focus needs a Control; a 1×1 invisible Button is the least
+        // invasive sink (Grid has no Focus on every SDK we ship to).
+        _keySink.Width = 1;
+        _keySink.Height = 1;
+        _keySink.Opacity = 0;
+        _keySink.IsTabStop = true;
+        _keySink.Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
+        _keySink.BorderThickness = new Thickness(0);
+        _keySink.Padding = new Thickness(0);
+        _keySink.HorizontalAlignment = HorizontalAlignment.Left;
+        _keySink.VerticalAlignment = VerticalAlignment.Top;
+        _keySink.KeyDown += OnKeyDown;
+        _root.Children.Add(_keySink);
+
         _root.PointerPressed += OnPointerPressed;
         _root.PointerMoved += OnPointerMoved;
         _root.PointerReleased += OnPointerReleased;
-        _root.KeyDown += OnKeyDown;
         _root.Loaded += OnLoaded;
 
         _window.Content = _root;
@@ -264,7 +277,7 @@ internal sealed partial class CaptureOverlayWindow
             _magnifierImage.Source = source;
             _magnifierImage.Width = _bounds.Width / _scale;
             _magnifierImage.Height = _bounds.Height / _scale;
-            _root.Focus(FocusState.Programmatic);
+            _keySink.Focus(FocusState.Programmatic);
         }
         catch (Exception ex)
         {
@@ -436,7 +449,7 @@ internal sealed partial class CaptureOverlayWindow
         _dragMode = DragMode.None;
         HideMagnifier();
         UpdateChromeForTool();
-        _root.Focus(FocusState.Programmatic);
+        _keySink.Focus(FocusState.Programmatic);
     }
 
     private void BeginSelection(Point point)
@@ -445,7 +458,7 @@ internal sealed partial class CaptureOverlayWindow
         _dragStart = point;
         _tool = ScreenshotTool.None;
         _hasSelection = false;
-        _selection = new Rect(point, point);
+        _selection = new Rect(point.X, point.Y, 0, 0);
         _annotationCanvas.Children.Clear();
         _items.Clear();
         _redo.Clear();
