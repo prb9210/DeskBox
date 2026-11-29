@@ -663,6 +663,18 @@ public sealed partial class CompanionSettingsSection : UserControl
         await RunReshelfAsync(dryRun: false);
     }
 
+    private sealed class ReshelfRow
+    {
+        public string Src = string.Empty;
+        public string Dst = string.Empty;
+        public string Risk = string.Empty;
+        public double Confidence;
+        public string Reason = string.Empty;
+        public CheckBox Box = null!;
+    }
+
+    private readonly List<ReshelfRow> _reshelfRows = new();
+
     private async Task RunReshelfAsync(bool dryRun)
     {
         ReshelfPreviewButton.IsEnabled = false;
@@ -672,11 +684,34 @@ public sealed partial class CompanionSettingsSection : UserControl
             : "正在重整，请稍候（文件多时需要一两分钟）…";
         try
         {
-            JsonObject body = new()
+            JsonObject body = new() { ["max"] = 2000 };
+            if (dryRun)
             {
-                ["dryRun"] = dryRun,
-                ["max"] = 2000,
-            };
+                body["dryRun"] = true;
+            }
+            else
+            {
+                // 执行时只搬界面上勾选的那些：跨大类的建议默认不勾，
+                // 用户不点就绝不会被搬走。
+                List<string> picked = _reshelfRows.Where(r => r.Box.IsChecked == true)
+                    .Select(r => r.Src).ToList();
+                if (picked.Count == 0)
+                {
+                    ReshelfMessage.Text = "没有勾选任何一条。要整理请先勾选，或点「全选默认档」。";
+                    ReshelfPreviewButton.IsEnabled = true;
+                    ReshelfApplyButton.IsEnabled = _reshelfHasPreview;
+                    return;
+                }
+
+                body["dryRun"] = false;
+                JsonArray arr = new();
+                foreach (string p in picked)
+                {
+                    arr.Add(p);
+                }
+                body["include"] = arr;
+            }
+
             (bool ok, string text) = await CompanionClient.PostReshelfAsync(body.ToJsonString());
             if (!ok)
             {
@@ -700,39 +735,45 @@ public sealed partial class CompanionSettingsSection : UserControl
                 ? fe.GetArrayLength()
                 : 0;
             JsonElement moves = report.GetProperty("moves");
-            int count = moves.GetArrayLength();
+            int count = moves.ValueKind == JsonValueKind.Array ? moves.GetArrayLength() : 0;
 
-            List<string> lines = new();
-            // JsonElement 没有 GetEnumerator，必须显式 EnumerateArray()
-            // （AOT retail 下 foreach 直接报 CS1579）。
-            foreach (JsonElement m in moves.EnumerateArray())
-            {
-                if (lines.Count >= 200)
-                {
-                    lines.Add($"…（还有 {count - 200} 条，执行时会一并处理）");
-                    break;
-                }
-
-                string src = m.TryGetProperty("src", out JsonElement se) ? se.GetString() ?? "" : "";
-                string dst = m.TryGetProperty("dst", out JsonElement de) ? de.GetString() ?? "" : "";
-                lines.Add(System.IO.Path.GetFileName(src) + "  →  " + ShortFolder(dst));
-            }
-
-            ReshelfList.Text = string.Join(Environment.NewLine, lines);
             if (dryRun)
             {
-                _reshelfHasPreview = true;
-                ReshelfApplyButton.IsEnabled = count > 0;
+                _reshelfRows.Clear();
+                foreach (JsonElement m in moves.EnumerateArray())
+                {
+                    _reshelfRows.Add(new ReshelfRow
+                    {
+                        Src = Str(m, "src"),
+                        Dst = Str(m, "dst"),
+                        Risk = Str(m, "risk"),
+                        Confidence = m.TryGetProperty("confidence", out JsonElement cf) &&
+                                     cf.ValueKind == JsonValueKind.Number
+                            ? cf.GetDouble()
+                            : 0,
+                        Reason = Str(m, "reason"),
+                    });
+                }
+
+                RenderReshelfGroups();
+                _reshelfHasPreview = _reshelfRows.Count > 0;
+                int safe = _reshelfRows.Count(r => r.Risk != "cross");
+                int cross = _reshelfRows.Count - safe;
+                ReshelfApplyButton.IsEnabled = _reshelfHasPreview;
                 ReshelfMessage.Text = count == 0
                     ? $"扫了 {scanned} 个文件，没有需要归位的。"
-                    : $"扫了 {scanned} 个文件，{count} 个可以归位。确认清单后点「执行重整」。";
+                    : $"扫了 {scanned} 个文件，{count} 条建议（默认档 {safe} 条 / 跨大类 {cross} 条）。跨大类默认不勾，确认无误后再勾上。";
             }
             else
             {
                 _reshelfHasPreview = false;
+                ReshelfSelectSafeButton.IsEnabled = false;
+                ReshelfExportButton.IsEnabled = false;
+                ReshelfSelectNoneButton.IsEnabled = false;
+                ReshelfScroll.Visibility = Visibility.Collapsed;
                 ReshelfMessage.Text = failed > 0
                     ? $"重整完成：搬了 {applied} 个文件，失败 {failed} 个。"
-                    : $"重整完成：搬了 {applied} 个文件。";
+                    : $"重整完成：搬了 {applied} 个文件。可在「整理历史」里查看明细。";
             }
         }
         catch (Exception ex)
@@ -744,6 +785,102 @@ public sealed partial class CompanionSettingsSection : UserControl
             ReshelfPreviewButton.IsEnabled = true;
         }
     }
+
+    /// <summary>把建议按「源目录」分组渲染，每行一个勾选框。</summary>
+    private void RenderReshelfGroups()
+    {
+        ReshelfGroups.Children.Clear();
+        if (_reshelfRows.Count == 0)
+        {
+            ReshelfScroll.Visibility = Visibility.Collapsed;
+            ReshelfSelectSafeButton.IsEnabled = false;
+            ReshelfExportButton.IsEnabled = false;
+            ReshelfSelectNoneButton.IsEnabled = false;
+            return;
+        }
+
+        foreach (IGrouping<string, ReshelfRow> group in _reshelfRows.GroupBy(r => ShortFolder(r.Src)))
+        {
+            TextBlock header = new()
+            {
+                Text = group.Key,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Margin = new Thickness(0, 6, 0, 2),
+            };
+            ReshelfGroups.Children.Add(header);
+
+            foreach (ReshelfRow row in group)
+            {
+                bool cross = row.Risk == "cross";
+                string mark = cross ? "[跨大类] " : row.Risk == "pending" ? "[待归类] " : string.Empty;
+                CheckBox box = new()
+                {
+                    IsChecked = !cross,
+                    Content = new TextBlock
+                    {
+                        Text = mark + System.IO.Path.GetFileName(row.Src) + Environment.NewLine +
+                               "    → " + ShortFolder(row.Dst) + "    " + row.Reason +
+                               "  (" + row.Confidence.ToString("0.00") + ")",
+                        TextWrapping = TextWrapping.Wrap,
+                    },
+                };
+                box.Tag = row.Src;
+                row.Box = box;
+                ReshelfGroups.Children.Add(box);
+            }
+        }
+
+        ReshelfScroll.Visibility = Visibility.Visible;
+        ReshelfSelectSafeButton.IsEnabled = true;
+        ReshelfExportButton.IsEnabled = true;
+        ReshelfSelectNoneButton.IsEnabled = true;
+    }
+
+    private void ReshelfSelectSafe_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (ReshelfRow row in _reshelfRows)
+        {
+            row.Box.IsChecked = row.Risk != "cross";
+        }
+    }
+
+    private void ReshelfSelectNone_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (ReshelfRow row in _reshelfRows)
+        {
+            row.Box.IsChecked = false;
+        }
+    }
+
+    /// <summary>导出清单到桌面，方便逐条核对或发给别人看。</summary>
+    private void ReshelfExport_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string path = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                "资料库重整清单-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".csv");
+            StringBuilder sb = new();
+            sb.AppendLine("源路径,目标目录,移动幅度,置信度,判定依据");
+            foreach (ReshelfRow row in _reshelfRows)
+            {
+                sb.AppendLine(string.Join(",",
+                    Csv(row.Src), Csv(ShortFolder(row.Dst)),
+                    row.Risk == "cross" ? "跨大类" : row.Risk == "pending" ? "待归类" : "同大类",
+                    row.Confidence.ToString("0.00"), Csv(row.Reason)));
+            }
+
+            System.IO.File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
+            ReshelfMessage.Text = "清单已导出：" + path;
+        }
+        catch (Exception ex)
+        {
+            ReshelfMessage.Text = "导出失败：" + ex.Message;
+        }
+    }
+
+    private static string Csv(string value) =>
+        "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
 
     private static string ShortFolder(string path)
     {

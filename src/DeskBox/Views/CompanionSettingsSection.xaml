@@ -326,8 +326,13 @@
                     <Button x:Name="ReshelfApplyButton" Click="ReshelfApply_Click" Style="{StaticResource AccentActionButtonStyle}" Content="执行重整" IsEnabled="False" />
                 </StackPanel>
                 <TextBlock x:Name="ReshelfMessage" Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap" />
-                <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <TextBlock x:Name="ReshelfList" Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="ReshelfSelectSafeButton" Click="ReshelfSelectSafe_Click" Content="全选默认档" IsEnabled="False" />
+                    <Button x:Name="ReshelfExportButton" Click="ReshelfExport_Click" Content="导出清单" IsEnabled="False" />
+                    <Button x:Name="ReshelfSelectNoneButton" Click="ReshelfSelectNone_Click" Content="全不选" IsEnabled="False" />
+                </StackPanel>
+                <ScrollViewer x:Name="ReshelfScroll" MaxHeight="380" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                    <StackPanel x:Name="ReshelfGroups" Spacing="8" />
                 </ScrollViewer>
             </StackPanel>
         </Border>
