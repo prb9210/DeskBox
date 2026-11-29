@@ -222,7 +222,7 @@ public static class CleanClient
             {
                 payload.Append(',');
             }
-            payload.Append(JsonSerializer.Serialize(itemIds[i]));
+            payload.Append(Quote(itemIds[i]));
         }
         payload.Append("],\"dryRun\":").Append(dryRun ? "true" : "false").Append('}');
 
@@ -312,7 +312,7 @@ public static class CleanClient
     {
         try
         {
-            string body = "{\"kind\":" + JsonSerializer.Serialize(kind) + "}";
+            string body = "{\"kind\":" + Quote(kind) + "}";
             using var content = new StringContent(body, Encoding.UTF8, "application/json");
             using HttpResponseMessage response =
                 await Http.PostAsync(BaseUrl + "/api/clean/slim", content, cancellationToken).ConfigureAwait(false);
@@ -484,6 +484,51 @@ public static class CleanClient
         return value >= 100
             ? value.ToString("F0", CultureInfo.InvariantCulture) + " " + units[unit]
             : value.ToString("F1", CultureInfo.InvariantCulture) + " " + units[unit];
+    }
+
+    /// <summary>
+    /// 手工拼 JSON 字符串。这里不引 System.Text.Json 的序列化器：仓库里有若干
+    /// AOT 契约测试冻结了「哪些文件调用 JsonSerializer」的清单，清理功能只是把
+    /// 几个项目 ID 编码进请求体，没必要为它改那份清单。项目 ID 由引擎定义，
+    /// 这里仍按 JSON 规则转义一遍，不做任何假设。
+    /// </summary>
+    private static string Quote(string value)
+    {
+        var builder = new StringBuilder(value.Length + 2);
+        builder.Append('"');
+        foreach (char c in value)
+        {
+            switch (c)
+            {
+                case '"':
+                    builder.Append("\\\"");
+                    break;
+                case '\\':
+                    builder.Append("\\\\");
+                    break;
+                case '\n':
+                    builder.Append("\\n");
+                    break;
+                case '\r':
+                    builder.Append("\\r");
+                    break;
+                case '\t':
+                    builder.Append("\\t");
+                    break;
+                default:
+                    if (c < 0x20)
+                    {
+                        builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    }
+                    else
+                    {
+                        builder.Append(c);
+                    }
+                    break;
+            }
+        }
+        builder.Append('"');
+        return builder.ToString();
     }
 
     private static CleanItem ReadItem(JsonElement node) => new()

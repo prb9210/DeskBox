@@ -36,8 +36,6 @@ public sealed class JsonSerializationBaselineContractTests : IDisposable
             // 3: update-check manifest, GitHub release fallback, and the
             // display-only content-manifest fetch (release-notes window).
             ["src/DeskBox/Services/AppUpdateService.cs"] = 3,
-            // 2: 系统盘清理把勾选的项目 ID 编码成请求体（apply / slim 各一处）。
-            ["src/DeskBox/Services/CleanClient.cs"] = 2,
             ["src/DeskBox/Services/CitySearchService.cs"] = 1,
             ["src/DeskBox/Services/DeskBoxAttachmentHealthService.cs"] = 1,
             ["src/DeskBox/Services/DeskBoxDataBackupService.cs"] = 12,
@@ -104,8 +102,8 @@ public sealed class JsonSerializationBaselineContractTests : IDisposable
             Assert.Equal(expectedCount, actual[path]);
         }
 
-        Assert.Equal(46, actual.Count);
-        Assert.Equal(115, actual.Values.Sum());
+        Assert.Equal(45, actual.Count);
+        Assert.Equal(113, actual.Values.Sum());
 
         string[] expectedContextOwners =
         [
