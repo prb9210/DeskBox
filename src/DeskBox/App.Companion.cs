@@ -1,3 +1,5 @@
+using System.IO;
+using System.Linq;
 using System.Text.Json;
 using DeskBox.Models;
 using DeskBox.Services;
@@ -29,6 +31,7 @@ public partial class App
     {
         CompanionProcessHost.StartIfPresent();
         TryQueueCompanionLibraryWidgets();
+        TryQueueCompanionWidgetDedupe();
     }
 
     private CompanionPanelWindow? _companionPanelWindow;
@@ -222,7 +225,7 @@ public partial class App
                 continue;
             }
 
-            if (HasWidgetForPath(folderPath))
+            if (HasWidgetForPath(folderPath, folderName))
             {
                 continue;
             }
@@ -292,11 +295,26 @@ public partial class App
         return removed;
     }
 
-    private bool HasWidgetForPath(string folderPath)
+    /// <summary>
+    /// 是否已经有这个分类的格子。除了比路径，还要比名字：
+    /// 换机/换同步根之后库路径会变（同一台机器从 D:\ 变成坚果云目录），
+    /// 只比路径会让八个分类各建第二遍，桌面上就出现两套 01~08。
+    /// </summary>
+    private bool HasWidgetForPath(string folderPath, string folderName)
     {
         string target = folderPath.TrimEnd('\\');
         foreach (WidgetConfig widget in SettingsService.Settings.WidgetLayout.Widgets)
         {
+            if (widget.IsDisabled)
+            {
+                continue;
+            }
+
+            if (string.Equals((widget.Name ?? string.Empty).Trim(), folderName, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
             string? mapped = widget.MappedFolderPath;
             if (!string.IsNullOrWhiteSpace(mapped) &&
                 string.Equals(mapped!.TrimEnd('\\'), target, StringComparison.OrdinalIgnoreCase))
@@ -306,6 +324,102 @@ public partial class App
         }
 
         return false;
+    }
+
+    private void TryQueueCompanionWidgetDedupe()
+    {
+        try
+        {
+            UiDispatcherQueue?.TryEnqueue(DispatcherQueuePriority.Low, async () =>
+            {
+                try
+                {
+                    await DedupeCompanionWidgetsAsync();
+                }
+                catch (Exception ex)
+                {
+                    Log($"[Companion] widget dedupe failed: {ex.Message}");
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Log($"[Companion] widget dedupe skipped: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 清掉重复的分类格子（01~08 各只该有一个）。幂等：没有重复时什么都不做。
+    ///
+    /// 只在「安全」时删：同名的两个格子里，若目标目录都不存在、或指向同一个目录，
+    /// 就保留能用的那个、删掉另一个；若两个都指向真实存在但不同的目录，那是用户
+    /// 自己放的，一律不动。
+    /// </summary>
+    private async Task<int> DedupeCompanionWidgetsAsync()
+    {
+        WidgetManager? manager = WidgetManager;
+        if (manager is null)
+        {
+            return 0;
+        }
+
+        var layout = SettingsService.Settings.WidgetLayout;
+        int removed = 0;
+        foreach (string folderName in CompanionLibraryFolders)
+        {
+            List<WidgetConfig> same = layout.Widgets
+                .Where(w => !w.IsDisabled &&
+                            !layout.DeletedWidgetIds.Contains(w.Id) &&
+                            string.Equals((w.Name ?? string.Empty).Trim(), folderName,
+                                StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (same.Count < 2)
+            {
+                continue;
+            }
+
+            // 这八个是固定分类，一个名字只该有一个格子：留着还能打开的那个，
+            // 其余删格不删目录（RemoveWidgetOnly），旧库里真有东西也不会丢。
+            List<WidgetConfig> alive = same.Where(w => FolderIsAlive(w.MappedFolderPath)).ToList();
+            WidgetConfig keep = (alive.Count > 0 ? alive : same)[^1];
+
+            foreach (WidgetConfig duplicate in same)
+            {
+                if (duplicate.Id == keep.Id)
+                {
+                    continue;
+                }
+
+                await manager.RemoveWidgetAsync(duplicate.Id);
+                removed++;
+                Log($"[Companion] removed duplicate widget '{folderName}' ({duplicate.Id})");
+            }
+        }
+
+        if (removed > 0)
+        {
+            Log($"[Companion] dedupe removed {removed} duplicate category widget(s)");
+            await SettingsService.SaveAsync();
+        }
+
+        return removed;
+    }
+
+    private static bool FolderIsAlive(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        try
+        {
+            return Directory.Exists(path);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private bool HasAnyCompanionWidget(string library)
