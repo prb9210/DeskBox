@@ -18,7 +18,10 @@
     <StackPanel Style="{StaticResource SectionPanelStyle}">
         <TextBlock Style="{StaticResource SectionTitleTextStyle}" AutomationProperties.HeadingLevel="Level1" svc:Localized.Key="Settings.Appearance.DetailTitle" />
         <StackPanel x:Name="SectionCardsPanel" Margin="0,8,0,0" Spacing="4">
+            <!-- 已隐藏：按文件类型整理会把桌面文件归进「文档」「其他」并各建一个
+                 格子（用户 2026-11-29 明确不要）。整理统一走桌面管家的 01~08。 -->
             <toolkit:SettingsCard
+                Visibility="Collapsed"
                 Click="NestedSettingsButton_Click"
                 HorizontalContentAlignment="Right"
                 IsClickEnabled="True"
