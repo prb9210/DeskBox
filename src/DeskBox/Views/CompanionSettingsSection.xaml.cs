@@ -879,6 +879,28 @@ public sealed partial class CompanionSettingsSection : UserControl
         }
     }
 
+    /// <summary>撤销上一批（引擎 /api/undo）：把上一批搬走的文件整批放回原处。</summary>
+    private async void ReshelfUndo_Click(object sender, RoutedEventArgs e)
+    {
+        ReshelfUndoButton.IsEnabled = false;
+        ReshelfMessage.Text = "正在撤销上一批…";
+        try
+        {
+            (bool ok, string message) = await CompanionClient.PostAsync("/api/undo");
+            ReshelfMessage.Text = ok
+                ? "已撤销上一批，文件回到原处。要再看一遍请点「预览可归位文件」。"
+                : "撤销没成功：" + message;
+        }
+        catch (Exception ex)
+        {
+            ReshelfMessage.Text = "撤销出错：" + ex.Message;
+        }
+        finally
+        {
+            ReshelfUndoButton.IsEnabled = true;
+        }
+    }
+
     private static string Csv(string value) =>
         "\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
 

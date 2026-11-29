@@ -330,6 +330,7 @@
                     <Button x:Name="ReshelfSelectSafeButton" Click="ReshelfSelectSafe_Click" Content="全选默认档" IsEnabled="False" />
                     <Button x:Name="ReshelfExportButton" Click="ReshelfExport_Click" Content="导出清单" IsEnabled="False" />
                     <Button x:Name="ReshelfSelectNoneButton" Click="ReshelfSelectNone_Click" Content="全不选" IsEnabled="False" />
+                    <Button x:Name="ReshelfUndoButton" Click="ReshelfUndo_Click" Content="撤销上一批" />
                 </StackPanel>
                 <ScrollViewer x:Name="ReshelfScroll" MaxHeight="380" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
                     <StackPanel x:Name="ReshelfGroups" Spacing="8" />
