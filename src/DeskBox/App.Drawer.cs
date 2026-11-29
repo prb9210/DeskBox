@@ -169,6 +169,9 @@ public partial class App
             {
                 Log($"[Drawer] hotkey unavailable: {error}");
             }
+
+            // F1 / F3 ride on the same message window as the drawer chord.
+            RegisterScreenshotHotkeys(windowHandle);
         }
         catch (Exception ex)
         {
@@ -184,6 +187,7 @@ public partial class App
         _widgetDrawerWindow = null;
         _drawerHotkey?.Detach();
         _drawerHotkey = null;
+        DetachScreenshotHotkeys();
         try
         {
             window?.Close();

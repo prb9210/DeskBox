@@ -23,7 +23,7 @@ public enum DrawerFanKind
     /// <summary>拖图片 → 扫描成增强 PDF（坚果云\扫描资料）；点击 → 打开扫描资料。</summary>
     Scan,
 
-    /// <summary>点击 → 全屏截图并复制；不接受拖入。</summary>
+    /// <summary>点击 → 区域截图（遮罩 + 标注 + 复制/钉住）；不接受拖入。</summary>
     Screenshot,
 }
 
@@ -47,7 +47,7 @@ public static class DrawerFanActions
         new DrawerFanAction("stage", "暂存", DrawerFanKind.Stage, true, "移到 资料库\\_暂存"),
         new DrawerFanAction("pending", "待定", DrawerFanKind.Pending, true, "移到 资料库\\_待归类"),
         new DrawerFanAction("organize", "整理", DrawerFanKind.Organize, false, "立刻整理桌面"),
-        new DrawerFanAction("screenshot", "截图", DrawerFanKind.Screenshot, false, "全屏截图并复制"),
+        new DrawerFanAction("screenshot", "截图", DrawerFanKind.Screenshot, false, "区域截图（F1）"),
     };
 
     /// <summary>Dropping on the bead itself (or in a gap) falls back to staging,

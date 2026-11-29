@@ -81,6 +81,41 @@ public sealed partial class WidgetDrawerWindow : Window
     private double _ballH = WidgetDrawerSettings.DefaultBallDiameter;
     private double _closedSize = WidgetDrawerSettings.DefaultBallDiameter + 8;
 
+    private bool _hiddenForCapture;
+
+    /// <summary>截图期间把球藏起来，别让自己的悬浮球进画面；原本就隐藏时不打扰。</summary>
+    internal void HideForCapture()
+    {
+        try
+        {
+            if (AppWindow.IsVisible)
+            {
+                _hiddenForCapture = true;
+                AppWindow.Hide();
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Drawer] hide for capture failed: {ex.Message}");
+        }
+    }
+
+    internal void ShowAfterCapture()
+    {
+        try
+        {
+            if (_hiddenForCapture)
+            {
+                _hiddenForCapture = false;
+                AppWindow.Show();
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Drawer] show after capture failed: {ex.Message}");
+        }
+    }
+
     private DispatcherQueueTimer? _idleTimer;
     private DispatcherQueueTimer? _badgeTimer;
     private DispatcherQueueTimer? _flashTimer;
@@ -1618,7 +1653,7 @@ public sealed partial class WidgetDrawerWindow : Window
                 break;
 
             case DrawerFanKind.Screenshot:
-                await app.CaptureDrawerScreenshotAsync();
+                await app.CaptureRegionAsync();
                 break;
         }
     }
@@ -1752,8 +1787,8 @@ public sealed partial class WidgetDrawerWindow : Window
             recent.Items.Add(new MenuFlyoutItem { Text = "（还没有整理记录）", IsEnabled = false });
         }
 
-        var capture = new MenuFlyoutItem { Text = "截图（存到暂存）", Icon = new FontIcon { Glyph = "\uE722" } };
-        capture.Click += async (_, _) => await app.CaptureDrawerScreenshotAsync();
+        var capture = new MenuFlyoutItem { Text = "区域截图（F1）", Icon = new FontIcon { Glyph = "\uE722" } };
+        capture.Click += async (_, _) => await app.CaptureRegionAsync();
 
         var timer = new MenuFlyoutItem { Text = "考试倒计时…", Icon = new FontIcon { Glyph = "\uE916" } };
         timer.Click += async (_, _) => await StartCountdownAsync();
