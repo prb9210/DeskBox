@@ -2055,6 +2055,62 @@ public sealed partial class CompanionSettingsSection : UserControl
         }
     }
 
+    /// <summary>
+    /// 把库里 _待归类 攒下的文件重新归位。只传 only:["_待归类"]，引擎就不会
+    /// 碰已经放好的 01~08；跨大类默认不动，判不准的留在原处等用户点头。
+    /// </summary>
+    private async void OrganizePendingButton_Click(object sender, RoutedEventArgs e)
+    {
+        OrganizePendingButton.IsEnabled = false;
+        ActionMessage.Text = "正在整理待归类…";
+        try
+        {
+            (bool ok, string text) = await CompanionClient.PostReshelfAsync(
+                "{\"dryRun\":false,\"only\":[\"_待归类\"],\"max\":2000}");
+            if (!ok)
+            {
+                ActionMessage.Text = "整理失败：" + text;
+                return;
+            }
+
+            int moved = 0;
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(text);
+                // 引擎返回 {"ok":true,"report":{scanned,moves:[…]}}，moves 在 report 里。
+                JsonElement root = doc.RootElement;
+                if (root.TryGetProperty("report", out JsonElement report) &&
+                    report.ValueKind == JsonValueKind.Object)
+                {
+                    root = report;
+                }
+
+                if (root.TryGetProperty("moves", out JsonElement moves) &&
+                    moves.ValueKind == JsonValueKind.Array)
+                {
+                    moved = moves.GetArrayLength();
+                }
+            }
+            catch
+            {
+                // 解析不了就只报成功，不假装有数字。
+            }
+
+            ActionMessage.Text = moved > 0
+                ? "已把待归类里的 " + moved + " 项归位。搬错了在下方「资料库重整」点「撤销上一批」。"
+                : "待归类里没有可自动归位的项目：判不准的会留在原处，可以在下方「待归类治理」逐个指定。";
+            await RefreshPendingAsync();
+        }
+        catch (Exception ex)
+        {
+            ActionMessage.Text = "出错：" + ex.Message;
+        }
+        finally
+        {
+            OrganizePendingButton.IsEnabled = true;
+        }
+    }
+
     private async void RefreshLearnedButton_Click(object sender, RoutedEventArgs e) => await RefreshLearnedAsync();
 
     /// <summary>已学规则：能看能删。学错了不透明，比不学更可怕。</summary>
