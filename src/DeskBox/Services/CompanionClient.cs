@@ -191,6 +191,26 @@ public static class CompanionClient
         }
     }
 
+    /// <summary>GET /api/ledger：整理台账最近 n 条，用于「整理历史」面板。</summary>
+    public static async Task<(bool Ok, string Body)> GetLedgerAsync(
+        int n = 200,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using HttpResponseMessage response =
+                await Http.GetAsync(BaseUrl + "/api/ledger?n=" + n, cancellationToken)
+                    .ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return (response.IsSuccessStatusCode, body);
+        }
+        catch (Exception ex)
+        {
+            return (false, "连不上管家引擎：" + ex.Message);
+        }
+    }
+
     /// <summary>POST /api/reshelf：库内文件重新归位。dryRun 时只出清单；
     /// 整库几百个文件要十几秒到一两分钟，走长超时客户端。</summary>
     public static async Task<(bool Ok, string Message)> PostReshelfAsync(

@@ -332,6 +332,29 @@
             </StackPanel>
         </Border>
 
+        <!-- ============================ 整理历史 ============================ -->
+        <Border Style="{StaticResource SettingsGroupStyle}" Padding="16,12">
+            <StackPanel Spacing="8">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <FontIcon Glyph="&#xE81C;" Style="{StaticResource CompanionCardIconStyle}" />
+                        <TextBlock Text="整理历史" Style="{StaticResource SettingTitleTextStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button Grid.Column="1" x:Name="LedgerRefreshButton" Click="LedgerRefresh_Click" Content="刷新" />
+                </Grid>
+                <TextBlock Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap"
+                           Text="每个文件从哪儿搬到了哪个文件夹、依据是什么，都记在库里的 _deskbox\整理台账.csv。这里显示最近 200 条（新的在上）。" />
+                <TextBlock x:Name="LedgerMessage" Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap" />
+                <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock x:Name="LedgerList" Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
         <!-- ============================ 布局同步 ============================ -->
         <Border Style="{StaticResource SettingsGroupStyle}" Padding="16,12">
             <StackPanel Spacing="8">

@@ -46,6 +46,7 @@ public sealed partial class CompanionSettingsSection : UserControl
             await RefreshConflictsAsync();
             await RefreshPendingAsync();
             await RefreshProposalsAsync();
+            await LoadLedgerAsync();
         };
     }
 
@@ -764,6 +765,76 @@ public sealed partial class CompanionSettingsSection : UserControl
             return path;
         }
     }
+
+    // ------------------------------------------------------------ 整理历史
+
+    private async void LedgerRefresh_Click(object sender, RoutedEventArgs e) =>
+        await LoadLedgerAsync();
+
+    private async Task LoadLedgerAsync()
+    {
+        LedgerMessage.Text = "正在读取整理台账…";
+        LedgerList.Text = string.Empty;
+        try
+        {
+            (bool ok, string text) = await CompanionClient.GetLedgerAsync(200);
+            if (!ok)
+            {
+                LedgerMessage.Text = "读取失败：" + text;
+                return;
+            }
+
+            using JsonDocument doc = JsonDocument.Parse(text);
+            JsonElement root = doc.RootElement;
+            if (!root.TryGetProperty("ok", out JsonElement okEl) || !okEl.GetBoolean())
+            {
+                LedgerMessage.Text = "引擎返回失败：" + text;
+                return;
+            }
+
+            JsonElement rows = root.GetProperty("rows");
+            int count = rows.ValueKind == JsonValueKind.Array ? rows.GetArrayLength() : 0;
+            if (count == 0)
+            {
+                LedgerMessage.Text = "还没有记录。整理过文件之后这里就会有一条条明细。";
+                return;
+            }
+
+            List<string> lines = new();
+            foreach (JsonElement row in rows.EnumerateArray())
+            {
+                string at = Str(row, "at");
+                string name = Str(row, "name");
+                string dir = Str(row, "dir");
+                string src = Str(row, "src");
+                string reason = Str(row, "reason");
+                string where = dir.Length > 0 ? System.IO.Path.GetFileName(dir) : "（待归类）";
+                string from = string.IsNullOrEmpty(src)
+                    ? string.Empty
+                    : "  ← " + Shorten(src, 46) + Environment.NewLine;
+                lines.Add($"{at}  {name}{Environment.NewLine}{from}      → {where}     {Shorten(reason, 40)}");
+                if (lines.Count >= 200)
+                {
+                    break;
+                }
+            }
+
+            LedgerList.Text = string.Join(Environment.NewLine + Environment.NewLine, lines);
+            LedgerMessage.Text = $"共 {count} 条（最新的在上）。";
+        }
+        catch (Exception ex)
+        {
+            LedgerMessage.Text = "读取出错：" + ex.Message;
+        }
+    }
+
+    private static string Str(JsonElement row, string name) =>
+        row.TryGetProperty(name, out JsonElement el) && el.ValueKind == JsonValueKind.String
+            ? el.GetString() ?? string.Empty
+            : string.Empty;
+
+    private static string Shorten(string text, int max) =>
+        text.Length <= max ? text : text[..max] + "…";
 
     // ------------------------------------------------------------ 布局同步
 
