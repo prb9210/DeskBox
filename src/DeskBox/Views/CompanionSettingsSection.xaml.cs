@@ -685,10 +685,10 @@ public sealed partial class CompanionSettingsSection : UserControl
             : "正在重整，请稍候（文件多时需要一两分钟）…";
         try
         {
-            JsonObject body = new() { ["max"] = 2000 };
+            List<string>? include = null;
             if (dryRun)
             {
-                body["dryRun"] = true;
+                include = null;
             }
             else
             {
@@ -705,15 +705,10 @@ public sealed partial class CompanionSettingsSection : UserControl
                 }
 
                 body["dryRun"] = false;
-                JsonArray arr = new();
-                foreach (string p in picked)
-                {
-                    arr.Add(p);
-                }
-                body["include"] = arr;
+                include = picked;
             }
 
-            (bool ok, string text) = await CompanionClient.PostReshelfAsync(body.ToJsonString());
+            (bool ok, string text) = await CompanionClient.PostReshelfAsync(ReshelfBodyJson(dryRun, include));
             if (!ok)
             {
                 ReshelfMessage.Text = "重整失败：" + text;
@@ -2098,6 +2093,36 @@ public sealed partial class CompanionSettingsSection : UserControl
 
             return rows;
         }, "还没有学过任何规则");
+    }
+
+    /// <summary>
+    /// 重整请求体。用手写 Utf8JsonWriter 而不是 JsonObject/JsonArray：
+    /// AOT 把 JsonArray.Add&lt;T&gt; 标成 RequiresDynamicCode（IL3050），
+    /// 发布脚本遇到意外警告码会直接判失败。
+    /// </summary>
+    private static string ReshelfBodyJson(bool dryRun, List<string>? include)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteBoolean("dryRun", dryRun);
+            writer.WriteNumber("max", 2000);
+            if (include is not null)
+            {
+                writer.WriteStartArray("include");
+                foreach (string item in include)
+                {
+                    writer.WriteStringValue(item);
+                }
+
+                writer.WriteEndArray();
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     /// <summary>一次提交同一目录下的多个名字。</summary>
