@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "빠른 메모 데이터 지우기",
   "Settings.QuickCapture.ClearDescription": "모든 기록과 고정된 내용을 삭제합니다",
   "Settings.Section.Maintenance": "진단 및 유지 관리",
+  "Settings.Section.DiskClean": "시스템 드라이브 정리",
+  "Settings.DiskClean.ScheduleToggle": "예약 자동 정리",
   "Settings.SilentStartup.Title": "시작 시 숨기기",
   "Settings.SilentStartup.Description": "DeskBox가 시작될 때 바탕 화면 위젯을 숨깁니다. 이후 바로 가기 키나 트레이 아이콘 클릭으로 표시할 수 있습니다",
   "Settings.AutoStart.Title": "시작 시 자동 실행",

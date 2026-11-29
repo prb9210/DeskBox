@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "Очистить данные быстрого захвата",
   "Settings.QuickCapture.ClearDescription": "Удалить все записи и закрепленный контент",
   "Settings.Section.Maintenance": "Диагностика и обслуживание",
+  "Settings.Section.DiskClean": "Очистка диска",
+  "Settings.DiskClean.ScheduleToggle": "Автоматическая очистка по расписанию",
   "Settings.SilentStartup.Title": "Тихий запуск",
   "Settings.SilentStartup.Description": "Скрывать виджеты на рабочем столе при запуске DeskBox; позже показывайте их сочетанием клавиш или значком в области уведомлений",
   "Settings.AutoStart.Title": "Автозапуск",

@@ -1029,6 +1029,8 @@
   "Settings.QuickCapture.ClearTitle": "Quick-Capture-Daten löschen",
   "Settings.QuickCapture.ClearDescription": "Alle Notizen und angehefteten Inhalte löschen",
   "Settings.Section.Maintenance": "Diagnose & Wartung",
+  "Settings.Section.DiskClean": "Datenträgerbereinigung",
+  "Settings.DiskClean.ScheduleToggle": "Automatische Bereinigung nach Zeitplan",
   "Settings.SilentStartup.Title": "Stiller Start",
   "Settings.SilentStartup.Description": "Die Desktop-Widgets beim Start von DeskBox ausblenden; später über das Tastenkürzel oder das Taskleistensymbol anzeigen",
   "Settings.AutoStart.Title": "Beim Start starten",

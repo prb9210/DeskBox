@@ -381,6 +381,8 @@
   "Todo.ClearCompletedConfirm.Title": "清除已完成任務？",
   "QuickCapture.CopySelected": "複製選中 {0} 項",
   "Settings.Section.Maintenance": "診斷與維護",
+  "Settings.Section.DiskClean": "系統碟清理",
+  "Settings.DiskClean.ScheduleToggle": "依排程自動清理",
   "Settings.DataBackup.Snapshots.OpenFolder": "開啟目錄",
   "Settings.DragDropPermission.OpenUacButton": "開啟 Windows 安全性通知設定",
   "Settings.ManagedPath.QuickAccessUpdating": "正在處理…",

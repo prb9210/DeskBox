@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "Effacer les données de capture rapide",
   "Settings.QuickCapture.ClearDescription": "Supprimer tous les enregistrements et le contenu épinglé",
   "Settings.Section.Maintenance": "Diagnostic et maintenance",
+  "Settings.Section.DiskClean": "Nettoyage du disque",
+  "Settings.DiskClean.ScheduleToggle": "Nettoyage automatique planifié",
   "Settings.SilentStartup.Title": "Démarrage silencieux",
   "Settings.SilentStartup.Description": "Masque les widgets du bureau au démarrage de DeskBox ; affichez-les ensuite avec le raccourci ou l’icône de la zone de notification",
   "Settings.AutoStart.Title": "Lancer au démarrage",

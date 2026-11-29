@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "দ্রুত ক্যাপচার ডেটা সাফ করুন",
   "Settings.QuickCapture.ClearDescription": "সমস্ত রেকর্ড এবং পিন করা সামগ্রী মুছুন",
   "Settings.Section.Maintenance": "নির্ণয় ও রক্ষণাবেক্ষণ",
+  "Settings.Section.DiskClean": "ডিস্ক পরিষ্কার",
+  "Settings.DiskClean.ScheduleToggle": "নির্ধারিত স্বয়ংক্রিয় পরিষ্কার",
   "Settings.SilentStartup.Title": "নীরব স্টার্টআপ",
   "Settings.SilentStartup.Description": "DeskBox চালু হলে ডেস্কটপ উইজেটগুলো লুকানো থাকে; পরে শর্টকাট বা ট্রে আইকনে ক্লিক করে সেগুলো দেখান",
   "Settings.AutoStart.Title": "স্টার্টআপে লঞ্চ করুন",

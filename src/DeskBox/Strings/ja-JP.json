@@ -1029,6 +1029,8 @@
   "Settings.QuickCapture.ClearTitle": "クイックキャプチャデータを消去",
   "Settings.QuickCapture.ClearDescription": "すべてのメモとピン留めされた内容を削除します",
   "Settings.Section.Maintenance": "診断とメンテナンス",
+  "Settings.Section.DiskClean": "システムドライブのクリーンアップ",
+  "Settings.DiskClean.ScheduleToggle": "スケジュール自動クリーンアップ",
   "Settings.SilentStartup.Title": "サイレント起動",
   "Settings.SilentStartup.Description": "起動時にデスクトップのウィジェットを表示せず、後でショートカットまたはトレイ アイコンで表示します",
   "Settings.AutoStart.Title": "スタートアップ時に起動",

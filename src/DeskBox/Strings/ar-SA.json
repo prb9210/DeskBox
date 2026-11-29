@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "مسح بيانات الالتقاط السريع",
   "Settings.QuickCapture.ClearDescription": "حذف كافة السجلات والمحتوى المثبت",
   "Settings.Section.Maintenance": "التشخيص والصيانة",
+  "Settings.Section.DiskClean": "تنظيف القرص",
+  "Settings.DiskClean.ScheduleToggle": "تنظيف تلقائي مجدول",
   "Settings.SilentStartup.Title": "بدء صامت",
   "Settings.SilentStartup.Description": "إخفاء أدوات سطح المكتب عند بدء تشغيل DeskBox؛ وإظهارها لاحقًا بالاختصار أو أيقونة شريط المهام",
   "Settings.AutoStart.Title": "إطلاق عند بدء التشغيل",

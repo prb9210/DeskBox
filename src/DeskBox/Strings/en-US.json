@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "Clear Quick Capture data",
   "Settings.QuickCapture.ClearDescription": "Delete all records and pinned content",
   "Settings.Section.Maintenance": "Diagnostics & maintenance",
+  "Settings.Section.DiskClean": "Disk cleanup",
+  "Settings.DiskClean.ScheduleToggle": "Scheduled cleanup",
   "Settings.SilentStartup.Title": "Silent startup",
   "Settings.SilentStartup.Description": "Hide the desktop widgets when DeskBox starts; show them later with the shortcut or the tray icon",
   "Settings.AutoStart.Title": "Launch at startup",

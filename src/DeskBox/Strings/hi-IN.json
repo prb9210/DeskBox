@@ -1032,6 +1032,8 @@
   "Settings.QuickCapture.ClearTitle": "त्वरित कैप्चर डेटा साफ़ करें",
   "Settings.QuickCapture.ClearDescription": "सभी रिकॉर्ड और पिन की गई सामग्री हटाएँ",
   "Settings.Section.Maintenance": "निदान और रखरखाव",
+  "Settings.Section.DiskClean": "डिस्क सफ़ाई",
+  "Settings.DiskClean.ScheduleToggle": "निर्धारित स्वचालित सफ़ाई",
   "Settings.SilentStartup.Title": "साइलेंट स्टार्टअप",
   "Settings.SilentStartup.Description": "DeskBox शुरू होने पर डेस्कटॉप विजेट छिपे रहते हैं; बाद में शॉर्टकट या ट्रे आइकन से उन्हें दिखाएँ",
   "Settings.AutoStart.Title": "स्टार्टअप पर लॉन्च करें",

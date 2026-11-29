@@ -381,6 +381,8 @@
   "Todo.ClearCompletedConfirm.Title": "清除已完成待办?",
   "QuickCapture.CopySelected": "复制选中 {0} 项",
   "Settings.Section.Maintenance": "诊断与维护",
+  "Settings.Section.DiskClean": "系统盘清理",
+  "Settings.DiskClean.ScheduleToggle": "按计划自动清理",
   "Settings.DataBackup.Snapshots.OpenFolder": "打开目录",
   "Settings.DragDropPermission.OpenUacButton": "打开 Windows 安全通知设置",
   "Settings.ManagedPath.QuickAccessUpdating": "正在处理…",

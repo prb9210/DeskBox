@@ -1029,6 +1029,8 @@
   "Settings.QuickCapture.ClearTitle": "Limpar dados de Captura Rápida",
   "Settings.QuickCapture.ClearDescription": "Excluir todos os registros e conteúdos fixados",
   "Settings.Section.Maintenance": "Diagnóstico e manutenção",
+  "Settings.Section.DiskClean": "Limpeza do disco",
+  "Settings.DiskClean.ScheduleToggle": "Limpeza automática agendada",
   "Settings.SilentStartup.Title": "Inicialização silenciosa",
   "Settings.SilentStartup.Description": "Oculta os widgets da área de trabalho quando o DeskBox inicia; mostre-os depois com o atalho ou o ícone da bandeja",
   "Settings.AutoStart.Title": "Iniciar na inicialização",
