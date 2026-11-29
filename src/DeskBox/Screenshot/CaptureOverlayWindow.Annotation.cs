@@ -22,6 +22,9 @@ internal sealed partial class CaptureOverlayWindow
 
     private Border? _toolbar;
     private StackPanel? _toolbarPanel;
+    private Border? _propsBar;
+    private readonly Dictionary<string, Button> _colorButtons = new();
+    private readonly Dictionary<double, Button> _widthButtons = new();
     private ScreenshotTool _tool = ScreenshotTool.None;
     private AnnotationItem? _draft;
     private TextBox? _textEditor;
@@ -73,6 +76,126 @@ internal sealed partial class CaptureOverlayWindow
         };
 
         _chrome.Children.Add(_toolbar);
+        BuildPropsBar();
+    }
+
+    /// <summary>Colour + stroke-width row. Kept out of the main toolbar so the
+    /// tool row stays one glance wide on a 1366 px classroom projector.</summary>
+    private void BuildPropsBar()
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "颜色",
+            FontFamily = new FontFamily("Microsoft YaHei"),
+            FontSize = 11,
+            Foreground = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(2, 0, 2, 0)
+        });
+
+        foreach (string hex in ScreenshotPalette.Colors)
+        {
+            var swatch = new Button
+            {
+                Width = 24,
+                Height = 24,
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(12),
+                Background = ScreenshotPalette.Brush(hex),
+                BorderThickness = new Thickness(2),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0, 255, 255, 255))
+            };
+            ToolTipService.SetToolTip(swatch, hex);
+            swatch.Click += (_, _) => SetColor(hex);
+            ReduceButtonChrome(swatch);
+            _colorButtons[hex] = swatch;
+            panel.Children.Add(swatch);
+        }
+
+        panel.Children.Add(Separator());
+
+        foreach (double width in new[] { 2.0, 3.5, 5.0 })
+        {
+            var dot = new Ellipse
+            {
+                Width = 4 + (width * 1.6),
+                Height = 4 + (width * 1.6),
+                Fill = new SolidColorBrush(Color.FromArgb(255, 0xE8, 0xED, 0xF1))
+            };
+            var button = new Button
+            {
+                Width = 26,
+                Height = 26,
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                Content = dot
+            };
+            ToolTipService.SetToolTip(button, $"{width:0.#} px");
+            button.Click += (_, _) => SetStroke(width);
+            ReduceButtonChrome(button);
+            _widthButtons[width] = button;
+            panel.Children.Add(button);
+        }
+
+        _propsBar = new Border
+        {
+            Background = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(0, 1),
+                GradientStops =
+                {
+                    new GradientStop { Color = Color.FromArgb(235, 58, 63, 69), Offset = 0 },
+                    new GradientStop { Color = Color.FromArgb(240, 27, 31, 37), Offset = 1 }
+                }
+            },
+            BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(11),
+            Padding = new Thickness(8, 5, 8, 5),
+            Child = panel,
+            Visibility = Visibility.Collapsed,
+            IsHitTestVisible = true
+        };
+        _chrome.Children.Add(_propsBar);
+        RefreshPropsSelection();
+    }
+
+    private void SetColor(string hex)
+    {
+        _settings.LastColor = hex;
+        _settings.Save();
+        RefreshPropsSelection();
+        _root.Focus(FocusState.Programmatic);
+    }
+
+    private void SetStroke(double width)
+    {
+        _settings.LastStrokeWidth = width;
+        _settings.Save();
+        RefreshPropsSelection();
+        _root.Focus(FocusState.Programmatic);
+    }
+
+    private void RefreshPropsSelection()
+    {
+        foreach ((string hex, Button button) in _colorButtons)
+        {
+            bool active = string.Equals(hex, _settings.LastColor, StringComparison.OrdinalIgnoreCase);
+            button.BorderBrush = new SolidColorBrush(active ? Color.FromArgb(255, 255, 255, 255) : Color.FromArgb(0, 255, 255, 255));
+        }
+
+        foreach ((double width, Button button) in _widthButtons)
+        {
+            bool active = Math.Abs(width - _settings.LastStrokeWidth) < 0.01;
+            button.BorderBrush = new SolidColorBrush(active ? Color.FromArgb(210, 0x35, 0xB6, 0xC9) : Color.FromArgb(0, 0, 0, 0));
+            button.Background = new SolidColorBrush(active ? Color.FromArgb(46, 0x35, 0xB6, 0xC9) : Color.FromArgb(0, 0, 0, 0));
+        }
     }
 
     private void AddToolButton(ScreenshotTool tool, string icon, string tooltip)
@@ -142,6 +265,11 @@ internal sealed partial class CaptureOverlayWindow
         {
             _toolbar.Visibility = _hasSelection ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        if (_propsBar is not null)
+        {
+            _propsBar.Visibility = _hasSelection ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private void PositionToolbar()
@@ -169,8 +297,19 @@ internal sealed partial class CaptureOverlayWindow
             y = _selection.Top - desired.Height - 12;
         }
 
-        Canvas.SetLeft(_toolbar, Math.Clamp(x, 8, Math.Max(8, screenWidth - desired.Width - 8)));
-        Canvas.SetTop(_toolbar, Math.Clamp(y, 8, Math.Max(8, screenHeight - desired.Height - 8)));
+        double toolbarLeft = Math.Clamp(x, 8, Math.Max(8, screenWidth - desired.Width - 8));
+        double toolbarTop = Math.Clamp(y, 8, Math.Max(8, screenHeight - desired.Height - 8));
+        Canvas.SetLeft(_toolbar, toolbarLeft);
+        Canvas.SetTop(_toolbar, toolbarTop);
+
+        if (_propsBar is not null)
+        {
+            _propsBar.Visibility = Visibility.Visible;
+            _propsBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Size props = _propsBar.DesiredSize;
+            Canvas.SetLeft(_propsBar, Math.Clamp(toolbarLeft + ((desired.Width - props.Width) / 2), 8, Math.Max(8, screenWidth - props.Width - 8)));
+            Canvas.SetTop(_propsBar, Math.Clamp(toolbarTop + desired.Height + 8, 8, Math.Max(8, screenHeight - props.Height - 8)));
+        }
     }
 
     // ----------------------------------------------------------------- icons
