@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using DeskBox.Platform;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Graphics;
 using Windows.Graphics.Imaging;
 using Windows.Storage.Streams;
 
@@ -195,7 +197,7 @@ internal sealed class ScreenshotService
             await source.SetBitmapAsync(bitmap);
 
             double scale = ScreenCapture.GetScaleAt(0, 0);
-            var pin = new PinWindow(source, bitmap.PixelWidth, bitmap.PixelHeight, scale);
+            var pin = new PinWindow(this, source, bitmap, scale);
             pin.Closed += (_, _) => _pins.Remove(pin);
             _pins.Add(pin);
             pin.Show();
@@ -205,6 +207,159 @@ internal sealed class ScreenshotService
             App.Log($"[Screenshot] pin failed: {ex.Message}");
             _app.NotifyScreenshot("!", "钉住失败", ex.Message);
         }
+    }
+
+    internal void NotifyScreenshot(string glyph, string title, string detail) =>
+        _app.NotifyScreenshot(glyph, title, detail);
+
+    /// <summary>Ctrl+C on a pin: copy its current bitmap without touching the toast wording.</summary>
+    public async Task CopyBitmapAsync(SoftwareBitmap bitmap)
+    {
+        if (await CopyAsync(bitmap))
+        {
+            _app.NotifyScreenshot("✓", "已复制贴图", "可直接粘贴到文档里");
+        }
+    }
+
+    /// <summary>Drag one member of a pin group and the rest follow by the same delta.</summary>
+    public void MoveGroup(PinWindow source, int dx, int dy)
+    {
+        if (source.GroupId == 0)
+        {
+            return;
+        }
+
+        foreach (PinWindow pin in _pins)
+        {
+            if (!ReferenceEquals(pin, source) && pin.GroupId == source.GroupId)
+            {
+                pin.MoveBy(dx, dy);
+            }
+        }
+    }
+
+    /// <summary>Ctrl+T makes a pin click-through; this is the way back (tray menu).</summary>
+    public void MakeAllPinsClickable()
+    {
+        foreach (PinWindow pin in _pins)
+        {
+            pin.SetClickThrough(false);
+        }
+    }
+
+    /// <summary>
+    /// Double-click on a pin: re-capture the screen so the pin's current pixels are
+    /// the annotation base, preselect its rect, then swap the result back in.
+    /// </summary>
+    public async Task AnnotatePinAsync(PinWindow pin)
+    {
+        if (_capturing)
+        {
+            return;
+        }
+
+        _capturing = true;
+        ReloadSettings();
+        try
+        {
+            CaptureBounds bounds = ScreenCapture.GetVirtualScreenBounds();
+            double scale = ScreenCapture.GetScaleAt(bounds.X, bounds.Y);
+            SoftwareBitmap? frame = ScreenCapture.CaptureVirtualScreen(out bounds);
+            if (frame is null)
+            {
+                _app.NotifyScreenshot("!", "无法编辑贴图", "抓屏失败");
+                return;
+            }
+
+            var overlay = new CaptureOverlayWindow(this, Settings, frame, bounds, scale, pin.ScreenRect);
+            overlay.Show();
+            SoftwareBitmap? result = await overlay.Result;
+            if (result is null)
+            {
+                return;
+            }
+
+            await pin.ReplaceImageAsync(result);
+            _app.NotifyScreenshot("✓", "贴图已更新", "双击可继续标注");
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Screenshot] annotate pin failed: {ex.Message}");
+            _app.NotifyScreenshot("!", "编辑贴图失败", ex.Message);
+        }
+        finally
+        {
+            _capturing = false;
+        }
+    }
+
+    /// <summary>
+    /// 滚动截图：先选区域，再让用户自己滚；停 3 秒自动结束，结果复制并贴一张预览。
+    /// </summary>
+    public async Task CaptureScrollingAsync()
+    {
+        if (_capturing)
+        {
+            return;
+        }
+
+        _capturing = true;
+        ReloadSettings();
+        try
+        {
+            CaptureBounds bounds = ScreenCapture.GetVirtualScreenBounds();
+            double scale = ScreenCapture.GetScaleAt(bounds.X, bounds.Y);
+
+            _app.HideDrawerForCapture();
+            await Task.Delay(70);
+
+            SoftwareBitmap? frame = ScreenCapture.CaptureVirtualScreen(out bounds);
+            if (frame is null)
+            {
+                _app.NotifyScreenshot("!", "滚动截图失败", "抓屏失败");
+                return;
+            }
+
+            var overlay = new CaptureOverlayWindow(this, Settings, frame, bounds, scale);
+            overlay.Show();
+            SoftwareBitmap? first = await overlay.Result;
+            if (first is null)
+            {
+                return;
+            }
+
+            RectInt32 region = overlay.SelectedPhysicalRect;
+            _app.NotifyScreenshot("⇣", "开始滚动截图", "自己滚动内容，停 3 秒自动结束");
+
+            using var cts = new CancellationTokenSource();
+            SoftwareBitmap? sheet = await ScrollCapture.RunAsync(region, cts.Token);
+            if (sheet is null)
+            {
+                _app.NotifyScreenshot("!", "滚动截图失败", "没有拼出内容");
+                return;
+            }
+
+            await DeliverAsync(sheet, forceSave: false);
+            await PinAsync(sheet);
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Screenshot] scroll capture failed: {ex.Message}");
+            _app.NotifyScreenshot("!", "滚动截图失败", ex.Message);
+        }
+        finally
+        {
+            _app.ShowDrawerAfterCapture();
+            _capturing = false;
+        }
+    }
+
+    /// <summary>Shift+F1 / tray: three seconds to arrange the window before the frame freezes.</summary>
+    public async Task CaptureRegionDelayedAsync()
+    {
+        _app.NotifyScreenshot("⏱", "3 秒后截图", "先把要截的窗口摆好");
+        await Task.Delay(3000);
+        await CaptureRegionAsync();
     }
 
     /// <summary>F3: pin whatever image the clipboard currently holds.</summary>

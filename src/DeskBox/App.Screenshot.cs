@@ -1,4 +1,5 @@
 using System;
+using DeskBox.Platform;
 using System.Threading.Tasks;
 using DeskBox.Screenshot;
 
@@ -36,7 +37,13 @@ public partial class App
         {
             ScreenshotSettings settings = Screenshot.Settings;
             _screenshotHotkeys ??= new ScreenshotHotkeys(
-                onScreenshot: () => _ = CaptureRegionAsync(),
+                onScreenshot: () =>
+                {
+                    // Shift+F1 = three-second delay, the way Snipaste does it, without
+                    // registering a second hotkey that could collide with other apps.
+                    bool delayed = Win32Helper.IsKeyDown((int)Windows.System.VirtualKey.Shift);
+                    _ = delayed ? Screenshot.CaptureRegionDelayedAsync() : Screenshot.CaptureRegionAsync();
+                },
                 onPin: () => _ = PinClipboardAsync());
 
             if (!_screenshotHotkeys.TryRegister(windowHandle, settings.HotkeyScreenshot, settings.HotkeyPin, out string? error) &&

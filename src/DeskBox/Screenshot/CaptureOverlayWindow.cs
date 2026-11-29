@@ -39,6 +39,7 @@ internal sealed partial class CaptureOverlayWindow
     private readonly byte[] _pixels;
     private readonly CaptureBounds _bounds;
     private readonly double _scale;
+    private readonly RectInt32? _preselect;
 
     private readonly Window _window;
     private readonly Grid _root = new();
@@ -88,12 +89,19 @@ internal sealed partial class CaptureOverlayWindow
         Bottom = 8
     }
 
-    public CaptureOverlayWindow(ScreenshotService service, ScreenshotSettings settings, SoftwareBitmap source, CaptureBounds bounds, double scale)
+    public CaptureOverlayWindow(
+        ScreenshotService service,
+        ScreenshotSettings settings,
+        SoftwareBitmap source,
+        CaptureBounds bounds,
+        double scale,
+        RectInt32? preselect = null)
     {
         _service = service;
         _settings = settings;
         _source = source;
         _bounds = bounds;
+        _preselect = preselect;
         _scale = scale <= 0 ? 1 : scale;
         _pixels = ReadPixels(source);
 
@@ -281,6 +289,7 @@ internal sealed partial class CaptureOverlayWindow
             _magnifierImage.Source = source;
             _magnifierImage.Width = _bounds.Width / _scale;
             _magnifierImage.Height = _bounds.Height / _scale;
+            ApplyPreselect();
             _keySink.Focus(FocusState.Programmatic);
         }
         catch (Exception ex)
@@ -289,6 +298,39 @@ internal sealed partial class CaptureOverlayWindow
             Finish(null);
         }
     }
+
+    /// <summary>Editing a pin: start with its on-screen rect already selected.</summary>
+    private void ApplyPreselect()
+    {
+        if (_preselect is not RectInt32 rect)
+        {
+            return;
+        }
+
+        double left = Math.Clamp(rect.X - _bounds.X, 0, _bounds.Width) / _scale;
+        double top = Math.Clamp(rect.Y - _bounds.Y, 0, _bounds.Height) / _scale;
+        double right = Math.Clamp(rect.X - _bounds.X + rect.Width, 0, _bounds.Width) / _scale;
+        double bottom = Math.Clamp(rect.Y - _bounds.Y + rect.Height, 0, _bounds.Height) / _scale;
+        if (right - left < 8 || bottom - top < 8)
+        {
+            return;
+        }
+
+        _selection = new Rect(left, top, right - left, bottom - top);
+        _hasSelection = true;
+        UpdateChromeForTool();
+        PositionToolbar();
+        PositionHandles();
+        UpdateReadouts();
+        RebuildDim();
+    }
+
+    /// <summary>The confirmed selection in physical screen pixels (scroll capture needs it).</summary>
+    public RectInt32 SelectedPhysicalRect => new(
+        _bounds.X + (int)Math.Round(_selection.X * _scale),
+        _bounds.Y + (int)Math.Round(_selection.Y * _scale),
+        Math.Max(1, (int)Math.Round(_selection.Width * _scale)),
+        Math.Max(1, (int)Math.Round(_selection.Height * _scale)));
 
     public void Show()
     {

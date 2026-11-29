@@ -152,7 +152,7 @@ public sealed class TrayContextMenuResilienceTests
         // Eleven fixed items: organize, companion panel, drawer, show all,
         // hide all, map folder, feature widgets, settings, managed storage,
         // update, exit.
-        Assert.Equal(13, CountOccurrences(create, "AttachTrayMenuItemInteraction("));
+        Assert.Equal(16, CountOccurrences(create, "AttachTrayMenuItemInteraction("));
 
         string createWidget = Slice(
             tray,

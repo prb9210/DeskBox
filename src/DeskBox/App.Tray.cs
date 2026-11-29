@@ -80,6 +80,36 @@ public partial class App
             pinItem,
             () => RunTraySettingsActionAsync(contextMenu, () => _ = PinClipboardAsync()));
 
+        var delayedShotItem = new MenuFlyoutItem
+        {
+            Text = "3 秒后截图",
+            Width = TrayMenuItemWidth,
+            Icon = new FontIcon { Glyph = "\uE916" }
+        };
+        AttachTrayMenuItemInteraction(
+            delayedShotItem,
+            () => RunTraySettingsActionAsync(contextMenu, () => _ = Screenshot.CaptureRegionDelayedAsync()));
+
+        var scrollShotItem = new MenuFlyoutItem
+        {
+            Text = "滚动截图（自己滚，停 3 秒结束）",
+            Width = TrayMenuItemWidth,
+            Icon = new FontIcon { Glyph = "\uE70E" }
+        };
+        AttachTrayMenuItemInteraction(
+            scrollShotItem,
+            () => RunTraySettingsActionAsync(contextMenu, () => _ = Screenshot.CaptureScrollingAsync()));
+
+        var pinsClickableItem = new MenuFlyoutItem
+        {
+            Text = "贴图恢复可点击",
+            Width = TrayMenuItemWidth,
+            Icon = new FontIcon { Glyph = "\uE7C9" }
+        };
+        AttachTrayMenuItemInteraction(
+            pinsClickableItem,
+            () => RunTraySettingsActionAsync(contextMenu, () => Screenshot.MakeAllPinsClickable()));
+
         var drawerItem = new MenuFlyoutItem
         {
             Text = DrawerSettings.Visible ? "隐藏悬浮球" : "显示悬浮球",
@@ -192,6 +222,9 @@ public partial class App
         contextMenu.Items.Add(organizeDesktopItem);
         contextMenu.Items.Add(screenshotItem);
         contextMenu.Items.Add(pinItem);
+        contextMenu.Items.Add(delayedShotItem);
+        contextMenu.Items.Add(scrollShotItem);
+        contextMenu.Items.Add(pinsClickableItem);
         contextMenu.Items.Add(companionPanelItem);
         contextMenu.Items.Add(drawerItem);
         contextMenu.Items.Add(showAllWidgetsItem);
