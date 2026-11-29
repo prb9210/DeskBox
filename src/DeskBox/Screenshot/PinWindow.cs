@@ -34,7 +34,7 @@ internal sealed class PinWindow
 
     public event EventHandler? Closed;
 
-    public PinWindow(SoftwareBitmapSource source, int pixelWidth, int pixelHeight, double scale, SoftwareBitmap bitmap)
+    public PinWindow(SoftwareBitmapSource source, int pixelWidth, int pixelHeight, double scale)
     {
         _scale = scale <= 0 ? 1 : scale;
         _width = pixelWidth;

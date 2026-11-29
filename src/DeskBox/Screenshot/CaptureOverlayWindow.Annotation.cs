@@ -901,9 +901,4 @@ internal sealed partial class CaptureOverlayWindow
         return bytes;
     }
 
-    private void UpdateDraftRect()
-    {
-        // Rect-based tools keep both corners in Points; ItemBounds derives the rect,
-        // so nothing extra to cache here.
-    }
 }

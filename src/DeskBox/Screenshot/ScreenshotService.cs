@@ -28,10 +28,16 @@ internal sealed class ScreenshotService
         _app = app;
     }
 
-    public ScreenshotSettings Settings { get; } = ScreenshotSettings.Load();
+    private ScreenshotSettings _settings = ScreenshotSettings.Load();
+
+    public ScreenshotSettings Settings => _settings;
+
+    /// <summary>The settings page runs in its own process and writes the ini directly, so re-read before each use.</summary>
+    private void ReloadSettings() => _settings = ScreenshotSettings.Load();
 
     public async Task CaptureRegionAsync()
     {
+        ReloadSettings();
         try
         {
             CaptureBounds bounds = ScreenCapture.GetVirtualScreenBounds();
@@ -76,6 +82,7 @@ internal sealed class ScreenshotService
     /// <summary>Full screen without the overlay (drawer context menu path).</summary>
     public async Task CaptureFullScreenAsync()
     {
+        ReloadSettings();
         CaptureBounds bounds = ScreenCapture.GetVirtualScreenBounds();
         _app.HideDrawerForCapture();
         await Task.Delay(70);
@@ -182,7 +189,7 @@ internal sealed class ScreenshotService
             await source.SetBitmapAsync(bitmap);
 
             double scale = ScreenCapture.GetScaleAt(0, 0);
-            var pin = new PinWindow(source, bitmap.PixelWidth, bitmap.PixelHeight, scale, bitmap);
+            var pin = new PinWindow(source, bitmap.PixelWidth, bitmap.PixelHeight, scale);
             pin.Closed += (_, _) => _pins.Remove(pin);
             _pins.Add(pin);
             pin.Show();
@@ -197,6 +204,7 @@ internal sealed class ScreenshotService
     /// <summary>F3: pin whatever image the clipboard currently holds.</summary>
     public async Task PinClipboardAsync()
     {
+        ReloadSettings();
         try
         {
             DataPackageView content = Clipboard.GetContent();

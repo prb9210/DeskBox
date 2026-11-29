@@ -62,7 +62,6 @@ internal sealed partial class CaptureOverlayWindow
     private Point _dragOrigin;
     private DragMode _dragMode;
     private ResizeEdge _resizeEdge;
-    private Point _magnifierAnchor;
     private DateTime _lastClickAt = DateTime.MinValue;
     private Point _lastClickPoint;
     private bool _closed;
@@ -337,7 +336,6 @@ internal sealed partial class CaptureOverlayWindow
         }
 
         Point point = e.GetCurrentPoint(_root).Position;
-        _magnifierAnchor = point;
         _ = _root.CapturePointer(e.Pointer);
 
         if (!_hasSelection || _selection.Width < 2 || _selection.Height < 2)
@@ -386,7 +384,6 @@ internal sealed partial class CaptureOverlayWindow
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
     {
         Point point = e.GetCurrentPoint(_root).Position;
-        _magnifierAnchor = point;
         if (_hasSelection)
         {
             ShowMagnifier(point);

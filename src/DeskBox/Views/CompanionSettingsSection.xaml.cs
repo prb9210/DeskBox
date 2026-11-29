@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using DeskBox.Contracts;
+using DeskBox.Screenshot;
 using DeskBox.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -39,6 +40,7 @@ public sealed partial class CompanionSettingsSection : UserControl
         Loaded += async (_, _) =>
         {
             LoadDrawerSettings();
+            LoadScreenshotSettings();
             RefreshUpdateUi();
             await RefreshStatusAsync();
             await LoadCategoriesAsync();
@@ -47,6 +49,36 @@ public sealed partial class CompanionSettingsSection : UserControl
             await RefreshPendingAsync();
             await RefreshProposalsAsync();
         };
+    }
+
+    // ------------------------------------------------------------- screenshot
+
+    private void LoadScreenshotSettings()
+    {
+        try
+        {
+            ScreenshotSettings settings = ScreenshotSettings.Load();
+            ScreenshotSaveToStagingCheck.IsChecked = settings.SaveToStaging;
+            ScreenshotSaveToStagingCheck.Tag = settings;
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Settings] screenshot settings load failed: {ex.Message}");
+        }
+    }
+
+    private void ScreenshotSaveToStaging_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            ScreenshotSettings settings = ScreenshotSaveToStagingCheck.Tag as ScreenshotSettings ?? ScreenshotSettings.Load();
+            settings.SaveToStaging = ScreenshotSaveToStagingCheck.IsChecked == true;
+            settings.Save();
+        }
+        catch (Exception ex)
+        {
+            App.Log($"[Settings] screenshot settings save failed: {ex.Message}");
+        }
     }
 
     // ----------------------------------------------------------------- update
