@@ -298,7 +298,7 @@ public sealed partial class DiskCleanSettingsSection : UserControl
         int count = 0;
         foreach (CleanItem item in _items)
         {
-            if (_checks.TryGetValue(item.ItemId, out CheckBox check) && check.IsChecked == true)
+            if (_checks.ContainsKey(item.ItemId) && _checks[item.ItemId].IsChecked == true)
             {
                 bytes += item.Bytes;
                 count++;
@@ -323,7 +323,7 @@ public sealed partial class DiskCleanSettingsSection : UserControl
         var ids = new List<string>();
         foreach (CleanItem item in _items)
         {
-            if (_checks.TryGetValue(item.ItemId, out CheckBox check) && check.IsChecked == true)
+            if (_checks.ContainsKey(item.ItemId) && _checks[item.ItemId].IsChecked == true)
             {
                 ids.Add(item.ItemId);
             }
