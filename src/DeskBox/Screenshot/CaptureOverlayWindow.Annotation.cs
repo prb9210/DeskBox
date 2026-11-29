@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
+using XamlPath = Microsoft.UI.Xaml.Shapes.Path;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
 using Windows.Security.Cryptography;
@@ -342,7 +343,7 @@ internal sealed partial class CaptureOverlayWindow
                 break;
 
             case "pen":
-                Place(new Path
+                Place(new XamlPath
                 {
                     Data = new PathGeometry
                     {
@@ -399,7 +400,7 @@ internal sealed partial class CaptureOverlayWindow
 
             case "copy":
                 Place(new Rectangle { Width = 9, Height = 11, Stroke = brush, StrokeThickness = 1.4, RadiusX = 1.5, RadiusY = 1.5 }, 8, 6);
-                Place(new Path
+                Place(new XamlPath
                 {
                     Data = new PathGeometry
                     {
@@ -428,7 +429,7 @@ internal sealed partial class CaptureOverlayWindow
                 break;
 
             case "pin":
-                Place(new Path
+                Place(new XamlPath
                 {
                     Data = new PathGeometry
                     {
@@ -466,7 +467,7 @@ internal sealed partial class CaptureOverlayWindow
                 break;
 
             case "check":
-                Place(new Path
+                Place(new XamlPath
                 {
                     Data = new PathGeometry
                     {
@@ -880,7 +881,7 @@ internal sealed partial class CaptureOverlayWindow
                     figure.Segments.Add(new LineSegment { Point = item.Points[i] });
                 }
 
-                return new Path
+                return new XamlPath
                 {
                     Data = new PathGeometry { Figures = { figure } },
                     Stroke = stroke,
@@ -999,7 +1000,7 @@ internal sealed partial class CaptureOverlayWindow
             var output = new byte[width * height * 4];
             for (int row = 0; row < height; row++)
             {
-                Buffer.BlockCopy(_pixels, (((y + row) * sourceWidth) + x) * 4, output, row * width * 4, width * 4);
+                System.Buffer.BlockCopy(_pixels, (((y + row) * sourceWidth) + x) * 4, output, row * width * 4, width * 4);
             }
 
             if (_items.Count > 0)

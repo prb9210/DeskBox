@@ -83,7 +83,7 @@ internal sealed class PinWindow
         _window.Closed += (_, _) => Closed?.Invoke(this, EventArgs.Empty);
 
         IntPtr hwnd = WindowNative.GetWindowHandle(_window);
-        WindowId id = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
+        Microsoft.UI.WindowId id = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
         _appWindow = AppWindow.GetFromWindowId(id);
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -92,15 +92,6 @@ internal sealed class PinWindow
             presenter.IsResizable = false;
             presenter.IsMinimizable = false;
             presenter.IsMaximizable = false;
-        }
-
-        try
-        {
-            _appWindow.ShowInSwitcher = false;
-        }
-        catch
-        {
-            // older builds
         }
 
         var size = new SizeInt32

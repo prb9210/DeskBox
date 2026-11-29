@@ -235,7 +235,7 @@ internal sealed partial class CaptureOverlayWindow
         try
         {
             IntPtr hwnd = WindowNative.GetWindowHandle(_window);
-            WindowId id = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
+            Microsoft.UI.WindowId id = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
             AppWindow appWindow = AppWindow.GetFromWindowId(id);
             appWindow.MoveAndResize(new RectInt32(_bounds.X, _bounds.Y, _bounds.Width, _bounds.Height));
             if (appWindow.Presenter is OverlappedPresenter presenter)
@@ -247,14 +247,6 @@ internal sealed partial class CaptureOverlayWindow
                 presenter.IsMaximizable = false;
             }
 
-            try
-            {
-                appWindow.ShowInSwitcher = false;
-            }
-            catch
-            {
-                // Older builds: harmless.
-            }
         }
         catch (Exception ex)
         {
