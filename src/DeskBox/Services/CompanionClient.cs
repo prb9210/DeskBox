@@ -191,6 +191,28 @@ public static class CompanionClient
         }
     }
 
+    /// <summary>POST /api/reshelf：库内文件重新归位。dryRun 时只出清单；
+    /// 整库几百个文件要十几秒到一两分钟，走长超时客户端。</summary>
+    public static async Task<(bool Ok, string Message)> PostReshelfAsync(
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using HttpResponseMessage response =
+                await LongHttp.PostAsync(BaseUrl + "/api/reshelf", content, cancellationToken)
+                    .ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return (response.IsSuccessStatusCode, body);
+        }
+        catch (Exception ex)
+        {
+            return (false, "连不上管家引擎：" + ex.Message);
+        }
+    }
+
     public static async Task<(bool Ok, string Message)> PostAsync(
         string path,
         CancellationToken cancellationToken = default)

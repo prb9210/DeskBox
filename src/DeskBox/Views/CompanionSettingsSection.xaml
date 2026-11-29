@@ -312,6 +312,26 @@
             </StackPanel>
         </Border>
 
+        <!-- ============================ 资料库重整 ============================ -->
+        <Border Style="{StaticResource SettingsGroupStyle}" Padding="16,12">
+            <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <FontIcon Glyph="&#xE8F1;" Style="{StaticResource CompanionCardIconStyle}" />
+                    <TextBlock Text="资料库重整" Style="{StaticResource SettingTitleTextStyle}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap"
+                           Text="把库里已经躺错目录的文件重新判一遍。先点「预览」看清单，确认无误再执行。只在同一个业务大类内归位；跨大类的文件（例如分班数据里的成绩表）默认不动，避免把你故意放的位置搬走。" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button x:Name="ReshelfPreviewButton" Click="ReshelfPreview_Click" Content="预览可归位文件" />
+                    <Button x:Name="ReshelfApplyButton" Click="ReshelfApply_Click" Style="{StaticResource AccentActionButtonStyle}" Content="执行重整" IsEnabled="False" />
+                </StackPanel>
+                <TextBlock x:Name="ReshelfMessage" Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap" />
+                <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock x:Name="ReshelfList" Style="{StaticResource SettingDescriptionTextStyle}" TextWrapping="Wrap" />
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
         <!-- ============================ 布局同步 ============================ -->
         <Border Style="{StaticResource SettingsGroupStyle}" Padding="16,12">
             <StackPanel Spacing="8">
