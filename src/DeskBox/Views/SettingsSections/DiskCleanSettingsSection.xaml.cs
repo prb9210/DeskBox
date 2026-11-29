@@ -351,7 +351,7 @@ public sealed partial class DiskCleanSettingsSection : UserControl
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot
         };
-        if (await dialog.ShowAsync().ConfigureAwait(true) != ContentDialogResult.Primary)
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
         {
             return;
         }
@@ -449,7 +449,7 @@ public sealed partial class DiskCleanSettingsSection : UserControl
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = XamlRoot
             };
-            if (await confirm.ShowAsync().ConfigureAwait(true) != ContentDialogResult.Primary)
+            if (await confirm.ShowAsync() != ContentDialogResult.Primary)
             {
                 return;
             }
