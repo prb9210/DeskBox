@@ -2320,11 +2320,6 @@ public sealed partial class CompanionSettingsSection : UserControl
 
     private static string Or(string value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
 
-    private static string Str(JsonElement root, string name) =>
-        root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? string.Empty
-            : string.Empty;
-
     private static double Num(JsonElement root, string name) =>
         root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number
             ? value.GetDouble()
