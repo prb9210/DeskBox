@@ -280,13 +280,13 @@
                     Grid.Row="3"
                     Margin="0,4,0,12"
                     Padding="12,10"
-                    Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
+                    Background="#140F7B3F"
                     CornerRadius="7"
                     Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon
                             FontSize="14"
-                            Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                            Foreground="#0F7B3F"
                             Glyph="&#xE73E;" />
                         <TextBlock
                             FontSize="12"
