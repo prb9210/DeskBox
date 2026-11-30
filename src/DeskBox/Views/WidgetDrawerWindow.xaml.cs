@@ -1854,7 +1854,6 @@ public sealed partial class WidgetDrawerWindow : Window
         hide.Click += (_, _) => app.HideWidgetDrawerFromBall();
 
         flyout.Items.Add(search);
-        flyout.Items.Add(plan);
         flyout.Items.Add(organize);
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(library);
