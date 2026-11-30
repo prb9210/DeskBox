@@ -735,7 +735,7 @@ public sealed partial class CompanionSettingsSection : UserControl
             int count = moves.GetArrayLength();
 
             List<string> lines = new();
-            foreach (JsonElement m in moves)
+            foreach (JsonElement m in moves.EnumerateArray())
             {
                 if (lines.Count >= 200)
                 {
