@@ -142,9 +142,12 @@ public sealed class IntakeQueue
         lock (_gate)
         {
             var array = new JsonArray();
+            // 走 ICollection<JsonNode?> 的显式实现：JsonArray.Add<T>(T) 带
+            // RequiresUnreferencedCode/RequiresDynamicCode，AOT 零售发布会红（IL2026/IL3050）。
+            ICollection<JsonNode?> sink = array;
             foreach (IntakeItem item in _items)
             {
-                array.Add(new JsonObject
+                sink.Add(new JsonObject
                 {
                     ["id"] = item.Id,
                     ["path"] = item.Path,

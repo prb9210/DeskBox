@@ -309,9 +309,11 @@ public static class CompanionClient
         try
         {
             var array = new JsonArray();
+            // 同上：别用泛型 Add<T>，AOT 零售发布的警告白名单里没有 IL2026/IL3050。
+            ICollection<JsonNode?> sink = array;
             foreach (string item in items)
             {
-                array.Add(item);
+                sink.Add((JsonNode?)item);
             }
 
             var payload = new JsonObject
