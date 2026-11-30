@@ -8,12 +8,14 @@ using DeskBox.Models;
 using DeskBox.Platform;
 using DeskBox.Services;
 using Microsoft.UI;
+using Microsoft.UI.Input;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Windows.Foundation;
 using Windows.Graphics;
 using Windows.UI;
 using WinRT.Interop;
@@ -61,6 +63,14 @@ public sealed partial class IntakeWindow : Window
         FolderGrid.ItemsSource = _folders;
         Closed += OnClosed;
         Activated += OnActivated;
+
+        // handledEventsToo: true —— ListViewItem 自己会吃掉 Pointer 事件，
+        // 漏了就永远起不了拖。捕获在 RootGrid 上，不在项容器上（项容器会被回收）。
+        RootGrid.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnRootPointerPressed), true);
+        RootGrid.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnRootPointerMoved), true);
+        RootGrid.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnRootPointerReleased), true);
+        RootGrid.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(OnRootPointerLost), true);
+        RootGrid.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler(OnRootPointerLost), true);
 
         _ = InitializeAsync();
     }
@@ -275,20 +285,33 @@ public sealed partial class IntakeWindow : Window
             return;
         }
 
-        IntakeItem item = row.Item;
-
         if (string.IsNullOrEmpty(_currentRel))
         {
             TargetText.Text = "先点一个目录进去，再归档（不能直接放在资料库根上）";
             return;
         }
 
-        string destLabel = _currentRel.Replace("/", " / ");
+        // 用户拍板：点选模式归档后回顶层，下一份通常换大类。
+        await PlaceAsync(row.Item, _currentRel, returnToRoot: true);
+    }
+
+    /// <summary>
+    /// 把一份文件搬到 <paramref name="dest"/>。点选与拖拽共用这一条，
+    /// 只有「搬完停在哪一层」不一样。
+    /// </summary>
+    private async Task<bool> PlaceAsync(IntakeItem item, string dest, bool returnToRoot)
+    {
+        if (_busy || string.IsNullOrEmpty(dest))
+        {
+            return false;
+        }
+
+        string destLabel = dest.Replace("/", " / ");
         _busy = true;
         RefreshChrome();
 
         (bool ok, int moved, string batch, IReadOnlyList<string> failed, string message) =
-            await CompanionClient.PlaceIntakeAsync(new[] { item.Path }, _currentRel);
+            await CompanionClient.PlaceIntakeAsync(new[] { item.Path }, dest);
 
         _busy = false;
 
@@ -299,7 +322,7 @@ public sealed partial class IntakeWindow : Window
                 : string.IsNullOrWhiteSpace(message) ? "没搬成，看看文件是不是被别的程序占着" : message;
             TargetText.Text = reason;
             RefreshChrome();
-            return;
+            return false;
         }
 
         _lastBatch = batch;
@@ -307,11 +330,15 @@ public sealed partial class IntakeWindow : Window
         await _queue.SaveAsync();
         RefreshQueue();
 
-        // 用户拍板：点选模式归档后回到顶层，下一份通常换大类。
-        await LoadLayerAsync(string.Empty);
+        if (returnToRoot)
+        {
+            await LoadLayerAsync(string.Empty);
+        }
+
         TargetText.Text = $"已放到 {destLabel}";
         UndoButton.IsEnabled = !string.IsNullOrEmpty(_lastBatch);
         RefreshChrome();
+        return true;
     }
 
     private async Task SkipCurrentAsync()
@@ -362,6 +389,264 @@ public sealed partial class IntakeWindow : Window
 
         string where = hasDest ? _currentRel.Replace("/", " / ") : "资料库（先点一层目录）";
         TargetText.Text = hasItem ? $"将移动到：{where}" : "左边没有待整理的文件了";
+    }
+
+    // ---------------- 拖拽（窗口内自绘 ghost，不走 OLE） ----------------
+    //
+    // 窗口内的拖拽用 Pointer 事件自己画，只有「从资源管理器拖进来」才走系统拖放。
+    // 理由：拖拽途中要反复换右侧那一层格子，OLE 的拖放循环对目标区重绘有侵入，
+    // 典型症状是钻到第三层指针就丢了。
+
+    private const double DragThresholdPick = 8;
+    private const double DragThresholdDrag = 4;
+    private const int HoverEnterMilliseconds = 500;
+
+    private Point _pressPoint;
+    private Point _lastPoint;
+    private IntakeFileRow? _pressRow;
+    private bool _dragging;
+    private string _hoverRel = string.Empty;
+    private string _hoverName = string.Empty;
+    private DateTime _hoverStarted;
+    private DispatcherTimer? _hoverTimer;
+
+    private double DragThreshold => ModeSwitch.IsOn ? DragThresholdDrag : DragThresholdPick;
+
+    private void ModeSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        TargetText.Text = ModeSwitch.IsOn
+            ? "拖拽模式：按住左边的文件拖到格子上，停半秒进下一层"
+            : "点选模式：点格子进下一层，回车放这里";
+    }
+
+    private void OnRootPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        _pressRow = null;
+        if (_busy)
+        {
+            return;
+        }
+
+        PointerPoint point = e.GetCurrentPoint(RootGrid);
+        if (point.PointerDeviceType == PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (FindAncestor<ListViewItem>(e.OriginalSource as DependencyObject)?.DataContext is not IntakeFileRow row)
+        {
+            return;
+        }
+
+        _pressRow = row;
+        _pressPoint = point.Position;
+        _lastPoint = _pressPoint;
+    }
+
+    private void OnRootPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (_pressRow is null)
+        {
+            return;
+        }
+
+        Point pt = e.GetCurrentPoint(RootGrid).Position;
+        _lastPoint = pt;
+
+        if (!_dragging)
+        {
+            double dx = pt.X - _pressPoint.X;
+            double dy = pt.Y - _pressPoint.Y;
+            if (Math.Abs(dx) < DragThreshold && Math.Abs(dy) < DragThreshold)
+            {
+                return;
+            }
+
+            BeginDrag(e.Pointer);
+        }
+
+        // Pointer 坐标已是 DIP，别再乘 RasterizationScale（高 DPI 会偏一倍）。
+        Canvas.SetLeft(DragGhost, pt.X + 14);
+        Canvas.SetTop(DragGhost, pt.Y + 10);
+        UpdateHover(pt);
+    }
+
+    private void BeginDrag(Pointer pointer)
+    {
+        _dragging = true;
+        if (_pressRow is not null)
+        {
+            FileList.SelectedItem = _pressRow;
+        }
+
+        // 捕获在窗口根上：ListViewItem 会被虚拟化回收，捕获在它身上会丢指针。
+        RootGrid.CapturePointer(pointer);
+        DragLayer.Visibility = Visibility.Visible;
+        DragGhost.Visibility = Visibility.Visible;
+        DragGhostText.Text = _pressRow?.Name ?? string.Empty;
+        TargetText.Text = "拖到目录格子上松手；停在格子上 0.5 秒会自动进下一层";
+    }
+
+    private void UpdateHover(Point pt)
+    {
+        GridViewItem? hit = null;
+        IntakeFolderRow? hitRow = null;
+
+        foreach (IntakeFolderRow row in _folders)
+        {
+            if (FolderGrid.ContainerFromItem(row) is not GridViewItem container)
+            {
+                continue;
+            }
+
+            Rect bounds = container.TransformToVisual(RootGrid)
+                .TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
+            if (bounds.Contains(pt))
+            {
+                hit = container;
+                hitRow = row;
+                break;
+            }
+        }
+
+        if (hit is null || hitRow is null)
+        {
+            ClearHover();
+            TargetText.Text = string.IsNullOrEmpty(_currentRel)
+                ? "还没进目录：把文件拖到格子上再松手"
+                : $"松手放到：{_currentRel.Replace("/", " / ")}（这一层）";
+            return;
+        }
+
+        Rect box = hit.TransformToVisual(RootGrid)
+            .TransformBounds(new Rect(0, 0, hit.ActualWidth, hit.ActualHeight));
+        Canvas.SetLeft(DropHighlight, box.X);
+        Canvas.SetTop(DropHighlight, box.Y);
+        DropHighlight.Width = box.Width;
+        DropHighlight.Height = box.Height;
+        DropHighlight.Visibility = Visibility.Visible;
+
+        TargetText.Text = $"松手放到：{hitRow.Name}";
+
+        if (string.Equals(_hoverRel, hitRow.Rel, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _hoverRel = hitRow.Rel;
+        _hoverName = hitRow.Name;
+
+        Canvas.SetLeft(HoverRing, box.X + box.Width - 26);
+        Canvas.SetTop(HoverRing, box.Y + 8);
+        HoverRing.Visibility = Visibility.Visible;
+        HoverRing.IsActive = true;
+        _hoverStarted = DateTime.UtcNow;
+
+        _hoverTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        _hoverTimer.Tick -= OnHoverTick;
+        _hoverTimer.Tick += OnHoverTick;
+        _hoverTimer.Start();
+    }
+
+    private async void OnHoverTick(object? sender, object e)
+    {
+        if (!_dragging || string.IsNullOrEmpty(_hoverRel))
+        {
+            ClearHover();
+            return;
+        }
+
+        if ((DateTime.UtcNow - _hoverStarted).TotalMilliseconds < HoverEnterMilliseconds)
+        {
+            return;
+        }
+
+        string rel = _hoverRel;
+        string name = _hoverName;
+        ClearHover();
+        await LoadLayerAsync(rel);
+
+        if (!_dragging)
+        {
+            return;
+        }
+
+        TargetText.Text = $"已进入 {name}";
+        // 指针没动过：按当前位置在新一层里重找格子，才能一路钻到最底层。
+        UpdateHover(_lastPoint);
+    }
+
+    private void ClearHover()
+    {
+        _hoverTimer?.Stop();
+        _hoverRel = string.Empty;
+        _hoverName = string.Empty;
+        DropHighlight.Visibility = Visibility.Collapsed;
+        HoverRing.IsActive = false;
+        HoverRing.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnRootPointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_dragging)
+        {
+            _pressRow = null;
+            return;
+        }
+
+        IntakeFileRow? row = _pressRow;
+        string dest = _hoverRel;
+        _pressRow = null;
+
+        EndDrag(e.Pointer);
+
+        if (row is null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(dest))
+        {
+            TargetText.Text = "松手的地方不是目录，文件还在桌面";
+            return;
+        }
+
+        // 拖拽是连续动作，同一批常放同一目录：搬完停在这一层，不回顶层。
+        await PlaceAsync(row.Item, dest, returnToRoot: false);
+    }
+
+    private void EndDrag(Pointer pointer)
+    {
+        _dragging = false;
+        ClearHover();
+        DragLayer.Visibility = Visibility.Collapsed;
+        DragGhost.Visibility = Visibility.Collapsed;
+        RootGrid.ReleasePointerCapture(pointer);
+    }
+
+    private void OnRootPointerLost(object sender, PointerRoutedEventArgs e)
+    {
+        _pressRow = null;
+        if (!_dragging)
+        {
+            return;
+        }
+
+        _dragging = false;
+        ClearHover();
+        DragLayer.Visibility = Visibility.Collapsed;
+        DragGhost.Visibility = Visibility.Collapsed;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? node)
+        where T : DependencyObject
+    {
+        while (node is not null and not T)
+        {
+            node = VisualTreeHelper.GetParent(node);
+        }
+
+        return node as T;
     }
 
     // ---------------- 输入 ----------------

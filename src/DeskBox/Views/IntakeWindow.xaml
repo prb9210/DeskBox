@@ -179,6 +179,15 @@
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                     Text="桌面新增的文件会先到这里" />
             </StackPanel>
+            <ToggleSwitch
+                x:Name="ModeSwitch"
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                MinWidth="0"
+                OffContent="点选模式"
+                OnContent="拖拽模式"
+                Toggled="ModeSwitch_Toggled"
+                VerticalAlignment="Center" />
         </Grid>
 
         <!-- 主体 -->
@@ -297,6 +306,55 @@
                 </Border>
             </Grid>
         </Grid>
+
+        <!-- 拖拽覆盖层：全部 IsHitTestVisible=False，不挡点击 -->
+        <Canvas
+            x:Name="DragLayer"
+            Grid.RowSpan="4"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <Border
+                x:Name="DropHighlight"
+                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                BorderThickness="2"
+                CornerRadius="8"
+                Visibility="Collapsed" />
+            <ProgressRing
+                x:Name="HoverRing"
+                Width="18"
+                Height="18"
+                IsActive="False"
+                Visibility="Collapsed" />
+            <Border
+                x:Name="DragGhost"
+                Width="200"
+                Padding="10,8"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Opacity="0.94"
+                Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border
+                        Width="24"
+                        Height="24"
+                        Background="#FFE9EEFA"
+                        CornerRadius="6">
+                        <FontIcon
+                            FontSize="11"
+                            Foreground="#FF2B4A8C"
+                            Glyph="&#xE7C3;" />
+                    </Border>
+                    <TextBlock
+                        x:Name="DragGhostText"
+                        MaxLines="1"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+        </Canvas>
 
         <!-- 底栏 -->
         <Grid
