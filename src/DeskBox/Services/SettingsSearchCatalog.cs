@@ -82,7 +82,6 @@ internal static class SettingsSearchCatalog
         new("CapsuleMode", "Settings.Capsule.Overrides.Title", null),
         new("CapsuleOverridesSettings", "Settings.Capsule.Overrides.Empty.Title", "Settings.Capsule.Overrides.Empty.Description"),
         new("CapsuleOverridesSettings", "Settings.Capsule.Overrides.ResetAll.Title", "Settings.Capsule.Overrides.ResetAll.Description"),
-        new("AppearanceDetail", "DesktopOrganization.Settings.Title", "DesktopOrganization.Settings.EntryDescription"),
         new("AppearanceDetail", "Settings.Group.FileLayout.Title", "Settings.Group.FileLayout.Description"),
         new("AppearanceDetail", "Settings.FileStacks.Title", null),
         new("AppearanceDetail", "Settings.FileWidget.FolderOpenBehavior.Title", "Settings.FileWidget.FolderOpenBehavior.Description"),
