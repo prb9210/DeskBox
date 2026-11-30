@@ -4,6 +4,7 @@ using System.IO;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -195,6 +196,28 @@ public static class CompanionClient
         }
     }
 
+    /// <summary>POST /api/reshelf：库内文件重新归位。dryRun 时只出清单；
+    /// 整库几百个文件要十几秒到一两分钟，走长超时客户端。</summary>
+    public static async Task<(bool Ok, string Message)> PostReshelfAsync(
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var content = new StringContent(json, Encoding.UTF8, "application/json");
+            using HttpResponseMessage response =
+                await LongHttp.PostAsync(BaseUrl + "/api/reshelf", content, cancellationToken)
+                    .ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken)
+                .ConfigureAwait(false);
+            return (response.IsSuccessStatusCode, body);
+        }
+        catch (Exception ex)
+        {
+            return (false, "连不上管家引擎：" + ex.Message);
+        }
+    }
+
     public static async Task<(bool Ok, string Message)> PostAsync(
         string path,
         CancellationToken cancellationToken = default)
@@ -228,6 +251,111 @@ public static class CompanionClient
         catch (Exception ex)
         {
             return (false, "连不上管家引擎：" + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// GET /api/library/tree：读资料库里一层真实子目录。
+    /// 这是「待整理区」唯一的数据来源 —— 目录不是程序预设的，是磁盘上真有的。
+    /// </summary>
+    public static async Task<(bool Ok, string Message, IReadOnlyList<DeskBox.Models.IntakeFolderNode> Children)>
+        GetLibraryTreeAsync(string? rel, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            string url = BaseUrl + "/api/library/tree?rel=" + Uri.EscapeDataString(rel ?? string.Empty);
+            using HttpResponseMessage response = await Http.GetAsync(url, cancellationToken)
+                .ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken)
+                .ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return (false, body, Array.Empty<DeskBox.Models.IntakeFolderNode>());
+            }
+
+            var list = new List<DeskBox.Models.IntakeFolderNode>();
+            using JsonDocument document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("children", out JsonElement array) &&
+                array.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement node in array.EnumerateArray())
+                {
+                    list.Add(new DeskBox.Models.IntakeFolderNode
+                    {
+                        Name = GetString(node, "name"),
+                        Rel = GetString(node, "rel"),
+                        HasChildren = GetBool(node, "has_children"),
+                        FileCount = (int)GetNumber(node, "file_count"),
+                        DirCount = (int)GetNumber(node, "dir_count"),
+                    });
+                }
+            }
+
+            return (true, string.Empty, list);
+        }
+        catch (Exception ex)
+        {
+            return (false, "连不上管家引擎：" + ex.Message, Array.Empty<DeskBox.Models.IntakeFolderNode>());
+        }
+    }
+
+    /// <summary>POST /api/intake/place：把用户亲手选的条目搬到库内 <paramref name="dest"/>。</summary>
+    public static async Task<(bool Ok, int Moved, string Batch, IReadOnlyList<string> Failed, string Message)>
+        PlaceIntakeAsync(
+            IReadOnlyList<string> items,
+            string dest,
+            CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var array = new JsonArray();
+            foreach (string item in items)
+            {
+                array.Add(item);
+            }
+
+            var payload = new JsonObject
+            {
+                ["items"] = array,
+                ["dest"] = dest,
+            };
+
+            using var content = new StringContent(payload.ToJsonString(), Encoding.UTF8, "application/json");
+            // 库里可能是别的盘、也可能要跨盘复制一整个文件夹，短超时会假失败。
+            using HttpResponseMessage response = await LongHttp
+                .PostAsync(BaseUrl + "/api/intake/place", content, cancellationToken)
+                .ConfigureAwait(false);
+            string body = await response.Content.ReadAsStringAsync(cancellationToken)
+                .ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return (false, 0, string.Empty, Array.Empty<string>(), body);
+            }
+
+            var failed = new List<string>();
+            using JsonDocument document = JsonDocument.Parse(body);
+            JsonElement root = document.RootElement;
+            if (root.TryGetProperty("failed", out JsonElement failArray) &&
+                failArray.ValueKind == JsonValueKind.Array)
+            {
+                foreach (JsonElement entry in failArray.EnumerateArray())
+                {
+                    string name = GetString(entry, "item");
+                    string reason = GetString(entry, "reason");
+                    failed.Add(string.IsNullOrEmpty(name) ? reason : $"{name}：{reason}");
+                }
+            }
+
+            return (
+                true,
+                (int)GetNumber(root, "moved"),
+                GetString(root, "batch"),
+                failed,
+                string.Empty);
+        }
+        catch (Exception ex)
+        {
+            return (false, 0, string.Empty, Array.Empty<string>(), "连不上管家引擎：" + ex.Message);
         }
     }
 

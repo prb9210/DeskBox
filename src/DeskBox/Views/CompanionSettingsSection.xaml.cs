@@ -674,6 +674,128 @@ public sealed partial class CompanionSettingsSection : UserControl
         }
     }
 
+    // ------------------------------------------------------------ 资料库重整
+
+    // 引擎 /api/reshelf：dryRun=true 只出清单。跨大类（crossTop）不在界面开放，
+    // 默认只在一个业务域内归位——分班数据里的成绩表、行政文件里的试卷这类
+    // 「故意放在别处」的文件不该被界面一键搬走。
+    private bool _reshelfHasPreview;
+
+    private async void ReshelfPreview_Click(object sender, RoutedEventArgs e) =>
+        await RunReshelfAsync(dryRun: true);
+
+    private async void ReshelfApply_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_reshelfHasPreview)
+        {
+            ReshelfMessage.Text = "请先点「预览可归位文件」，确认清单后再执行。";
+            return;
+        }
+
+        await RunReshelfAsync(dryRun: false);
+    }
+
+    private async Task RunReshelfAsync(bool dryRun)
+    {
+        ReshelfPreviewButton.IsEnabled = false;
+        ReshelfApplyButton.IsEnabled = false;
+        ReshelfMessage.Text = dryRun
+            ? "正在扫描资料库…"
+            : "正在重整，请稍候（文件多时需要一两分钟）…";
+        try
+        {
+            JsonObject body = new()
+            {
+                ["dryRun"] = dryRun,
+                ["max"] = 2000,
+            };
+            (bool ok, string text) = await CompanionClient.PostReshelfAsync(body.ToJsonString());
+            if (!ok)
+            {
+                ReshelfMessage.Text = "重整失败：" + text;
+                return;
+            }
+
+            using JsonDocument doc = JsonDocument.Parse(text);
+            JsonElement root = doc.RootElement;
+            if (!root.TryGetProperty("ok", out JsonElement okEl) || !okEl.GetBoolean() ||
+                !root.TryGetProperty("report", out JsonElement report))
+            {
+                ReshelfMessage.Text = "引擎返回失败：" + text;
+                return;
+            }
+
+            int scanned = report.TryGetProperty("scanned", out JsonElement sc) ? sc.GetInt32() : 0;
+            int applied = report.TryGetProperty("applied", out JsonElement ap) ? ap.GetInt32() : 0;
+            int failed = report.TryGetProperty("failed", out JsonElement fe) &&
+                         fe.ValueKind == JsonValueKind.Array
+                ? fe.GetArrayLength()
+                : 0;
+            JsonElement moves = report.GetProperty("moves");
+            int count = moves.GetArrayLength();
+
+            List<string> lines = new();
+            foreach (JsonElement m in moves)
+            {
+                if (lines.Count >= 200)
+                {
+                    lines.Add($"…（还有 {count - 200} 条，执行时会一并处理）");
+                    break;
+                }
+
+                string src = m.TryGetProperty("src", out JsonElement se) ? se.GetString() ?? "" : "";
+                string dst = m.TryGetProperty("dst", out JsonElement de) ? de.GetString() ?? "" : "";
+                lines.Add(System.IO.Path.GetFileName(src) + "  →  " + ShortFolder(dst));
+            }
+
+            ReshelfList.Text = string.Join(Environment.NewLine, lines);
+            if (dryRun)
+            {
+                _reshelfHasPreview = true;
+                ReshelfApplyButton.IsEnabled = count > 0;
+                ReshelfMessage.Text = count == 0
+                    ? $"扫了 {scanned} 个文件，没有需要归位的。"
+                    : $"扫了 {scanned} 个文件，{count} 个可以归位。确认清单后点「执行重整」。";
+            }
+            else
+            {
+                _reshelfHasPreview = false;
+                ReshelfMessage.Text = failed > 0
+                    ? $"重整完成：搬了 {applied} 个文件，失败 {failed} 个。"
+                    : $"重整完成：搬了 {applied} 个文件。";
+            }
+        }
+        catch (Exception ex)
+        {
+            ReshelfMessage.Text = "重整出错：" + ex.Message;
+        }
+        finally
+        {
+            ReshelfPreviewButton.IsEnabled = true;
+        }
+    }
+
+    private static string ShortFolder(string path)
+    {
+        try
+        {
+            string? dir = System.IO.Path.GetDirectoryName(path);
+            if (string.IsNullOrEmpty(dir))
+            {
+                return path;
+            }
+
+            string[] parts = dir.Split(
+                new[] { System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length >= 2 ? parts[^2] + "\\" + parts[^1] : dir;
+        }
+        catch
+        {
+            return path;
+        }
+    }
+
     // ------------------------------------------------------------ 布局同步
 
     private async void LayoutPushButton_Click(object sender, RoutedEventArgs e)

@@ -1735,6 +1735,10 @@ public partial class App : Application
                 DesktopAutoOrganizationWatcher.Start();
             });
 
+            // 待整理区：桌面新文件只登记进队列，不搬。和上面那条自动整理
+            // 链路并存 —— 关掉自动整理之后，这条仍然要工作。
+            RunOptionalStartupStep("intake-watcher", StartIntakeWatcher);
+
             // The availability probe can block on offline devices for the
             // network timeout, so it runs after startup on a pool thread —
             // never inside the settings load/save normalize passes.

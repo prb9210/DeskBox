@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using DeskBox.Models;
+
+namespace DeskBox.Services;
+
+/// <summary>
+/// 待整理队列（本机）。
+///
+/// 为什么放本机而不是资料库：队列描述的是「这台机器的桌面上还躺着什么」，
+/// 另一台机器既看不见也管不着；放进资料库会被坚果云同步过去，出现两条
+/// 都指向 C:\Users\...\Desktop 的死记录。已归位的记录只留 7 天 / 50 条，
+/// 够撤销与回看，不会越滚越大。
+///
+/// 全部用 <see cref="JsonNode"/> 读写：仓库有 JsonSerializer 调用点基线，
+/// 多一个 reflection 调用点就红。
+/// </summary>
+public sealed class IntakeQueue
+{
+    private const int KeepDoneDays = 7;
+    private const int KeepDoneMax = 50;
+    private const string StoreName = "intake-queue.json";
+
+    private readonly string _storePath;
+    private readonly List<IntakeItem> _items = new();
+    private readonly object _gate = new();
+
+    public IntakeQueue(string? dataDirectory = null)
+    {
+        string dir = string.IsNullOrWhiteSpace(dataDirectory)
+            ? DeskBoxDataPathService.Current.DataDirectory
+            : dataDirectory;
+        _storePath = Path.Combine(dir, StoreName);
+    }
+
+    public string StorePath => _storePath;
+
+    /// <summary>队列里的全部记录（含已完成），按检测时间倒序。</summary>
+    public IReadOnlyList<IntakeItem> All
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _items.ToList();
+            }
+        }
+    }
+
+    /// <summary>还等着整理的，最新的在前。</summary>
+    public IReadOnlyList<IntakeItem> Pending =>
+        All.Where(i => string.Equals(i.State, "pending", StringComparison.Ordinal))
+            .OrderByDescending(i => i.DetectedAt, StringComparer.Ordinal)
+            .ToList();
+
+    public int PendingCount => Pending.Count;
+
+    public async Task LoadAsync()
+    {
+        List<IntakeItem> loaded = await ResilientJsonStore.LoadAsync(
+            _storePath,
+            Parse,
+            () => new List<IntakeItem>(),
+            "IntakeQueue");
+
+        lock (_gate)
+        {
+            _items.Clear();
+            _items.AddRange(Prune(loaded));
+        }
+    }
+
+    /// <summary>
+    /// 把桌面上新出现的文件/文件夹收进队列。已在队列里的同一路径直接跳过
+    /// （桌面 watcher 对同一文件会重复报 Created/Changed）。
+    /// </summary>
+    public IntakeItem? Enqueue(string path, bool isFolder, long size)
+    {
+        string full = Path.GetFullPath(path);
+        lock (_gate)
+        {
+            if (_items.Any(i => string.Equals(i.Path, full, StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+
+            var item = new IntakeItem
+            {
+                Id = Guid.NewGuid().ToString("N"),
+                Path = full,
+                Name = Path.GetFileName(full),
+                Kind = isFolder ? "folder" : "file",
+                Size = size,
+                DetectedAt = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture),
+                State = "pending",
+            };
+            _items.Add(item);
+            return item;
+        }
+    }
+
+    public void MarkState(string id, string state)
+    {
+        lock (_gate)
+        {
+            IntakeItem? item = _items.FirstOrDefault(i => i.Id == id);
+            if (item is not null)
+            {
+                item.State = state;
+            }
+        }
+    }
+
+    public void Remove(string id)
+    {
+        lock (_gate)
+        {
+            _items.RemoveAll(i => i.Id == id);
+        }
+    }
+
+    /// <summary>把队列里已经没有对应文件的条目清掉（用户直接在桌面删了）。</summary>
+    public int DropMissing()
+    {
+        lock (_gate)
+        {
+            int removed = _items.RemoveAll(i =>
+                string.Equals(i.State, "pending", StringComparison.Ordinal) &&
+                !File.Exists(i.Path) && !Directory.Exists(i.Path));
+            return removed;
+        }
+    }
+
+    public async Task SaveAsync()
+    {
+        string json;
+        lock (_gate)
+        {
+            var array = new JsonArray();
+            foreach (IntakeItem item in _items)
+            {
+                array.Add(new JsonObject
+                {
+                    ["id"] = item.Id,
+                    ["path"] = item.Path,
+                    ["name"] = item.Name,
+                    ["kind"] = item.Kind,
+                    ["size"] = item.Size,
+                    ["detected_at"] = item.DetectedAt,
+                    ["state"] = item.State,
+                    ["suggest"] = item.Suggest,
+                    ["suggest_reason"] = item.SuggestReason,
+                });
+            }
+
+            var root = new JsonObject
+            {
+                ["version"] = 1,
+                ["items"] = array,
+            };
+            json = root.ToJsonString();
+        }
+
+        await ResilientJsonStore.SaveAsync(_storePath, json);
+    }
+
+    /// <summary>解析失败一律当空队列：队列丢了最多重扫一遍桌面，不该让程序起不来。</summary>
+    private static List<IntakeItem> Parse(string json)
+    {
+        var list = new List<IntakeItem>();
+        JsonNode? root = JsonNode.Parse(json);
+        if (root?["items"] is not JsonArray array)
+        {
+            return list;
+        }
+
+        foreach (JsonNode? node in array)
+        {
+            if (node is not JsonObject obj)
+            {
+                continue;
+            }
+
+            string path = Str(obj, "path");
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            list.Add(new IntakeItem
+            {
+                Id = Str(obj, "id"),
+                Path = path,
+                Name = Str(obj, "name"),
+                Kind = Str(obj, "kind") is { Length: > 0 } k ? k : "file",
+                Size = Long(obj, "size"),
+                DetectedAt = Str(obj, "detected_at"),
+                State = Str(obj, "state") is { Length: > 0 } s ? s : "pending",
+                Suggest = Str(obj, "suggest"),
+                SuggestReason = Str(obj, "suggest_reason"),
+            });
+        }
+
+        return list;
+    }
+
+    /// <summary>已完成/已跳过的记录只留最近 7 天与 50 条。</summary>
+    private static List<IntakeItem> Prune(List<IntakeItem> items)
+    {
+        DateTimeOffset cutoff = DateTimeOffset.Now.AddDays(-KeepDoneDays);
+        var done = items
+            .Where(i => !string.Equals(i.State, "pending", StringComparison.Ordinal))
+            .Where(i => DateTimeOffset.TryParse(i.DetectedAt, out DateTimeOffset at) && at >= cutoff)
+            .OrderByDescending(i => i.DetectedAt, StringComparer.Ordinal)
+            .Take(KeepDoneMax)
+            .ToList();
+
+        var keep = new HashSet<string>(done.Select(i => i.Id), StringComparer.Ordinal);
+        return items
+            .Where(i => string.Equals(i.State, "pending", StringComparison.Ordinal) || keep.Contains(i.Id))
+            .ToList();
+    }
+
+    private static string Str(JsonObject obj, string key)
+    {
+        try
+        {
+            return obj[key]?.GetValue<string>() ?? string.Empty;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static long Long(JsonObject obj, string key)
+    {
+        try
+        {
+            return obj[key]?.GetValue<long>() ?? 0;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+}

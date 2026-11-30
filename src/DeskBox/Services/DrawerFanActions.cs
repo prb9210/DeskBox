@@ -46,7 +46,7 @@ public static class DrawerFanActions
         new DrawerFanAction("scan", "扫描", DrawerFanKind.Scan, true, "把图片扫成 PDF"),
         new DrawerFanAction("stage", "暂存", DrawerFanKind.Stage, true, "移到 资料库\\_暂存"),
         new DrawerFanAction("pending", "待定", DrawerFanKind.Pending, true, "移到 资料库\\_待归类"),
-        new DrawerFanAction("organize", "整理", DrawerFanKind.Organize, false, "立刻整理桌面"),
+        new DrawerFanAction("organize", "整理", DrawerFanKind.Organize, false, "打开待整理区"),
         new DrawerFanAction("screenshot", "截图", DrawerFanKind.Screenshot, false, "区域截图（F1）"),
     };
 

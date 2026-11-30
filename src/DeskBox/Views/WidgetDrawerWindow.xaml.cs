@@ -1647,7 +1647,8 @@ public sealed partial class WidgetDrawerWindow : Window
                 }
                 else
                 {
-                    await app.RunDrawerOrganizeAsync();
+                    // 1.11.0 起「整理」不再自动搬：打开待整理区，由用户自己点目录。
+                    app.ShowIntakeWindow();
                 }
 
                 break;
@@ -1701,8 +1702,8 @@ public sealed partial class WidgetDrawerWindow : Window
         var plan = new MenuFlyoutItem { Text = "预览整理" };
         plan.Click += async (_, _) => await app.ShowDrawerOrganizePreviewAsync();
 
-        var organize = new MenuFlyoutItem { Text = "立即整理" };
-        organize.Click += async (_, _) => await app.RunDrawerOrganizeAsync();
+        var organize = new MenuFlyoutItem { Text = "待整理区…" };
+        organize.Click += (_, _) => app.ShowIntakeWindow();
 
         var library = new MenuFlyoutItem { Text = "打开资料库", Icon = new FontIcon { Glyph = "\uE8B7" } };
         library.Click += async (_, _) => await app.OpenDrawerLibraryAsync();
