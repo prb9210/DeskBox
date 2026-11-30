@@ -16,7 +16,6 @@
         KeyDown="RootGrid_KeyDown">
 
         <Grid.Resources>
-            <views:HexBrushConverter x:Key="HexBrush" />
             <Style x:Key="IntakeFileItemStyle" TargetType="ListViewItem">
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Padding" Value="10,0" />
@@ -33,7 +32,7 @@
                 <Setter Property="MinHeight" Value="0" />
             </Style>
 
-            <DataTemplate x:Key="IntakeFileTemplate" x:DataType="models:IntakeItem">
+            <DataTemplate x:Key="IntakeFileTemplate" x:DataType="views:IntakeFileRow">
                 <Grid Height="56" ColumnSpacing="11">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="34" />
@@ -43,14 +42,14 @@
                         Width="34"
                         Height="34"
                         VerticalAlignment="Center"
-                        Background="{x:Bind BadgeColor, Converter={StaticResource HexBrush}}"
+                        Background="{x:Bind BadgeBrush}"
                         CornerRadius="7">
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="13"
                             FontWeight="Bold"
-                            Foreground="{x:Bind BadgeForegroundColor, Converter={StaticResource HexBrush}}"
+                            Foreground="{x:Bind BadgeForeground}"
                             Text="{x:Bind Badge}" />
                     </Border>
                     <StackPanel
@@ -72,7 +71,7 @@
                 </Grid>
             </DataTemplate>
 
-            <DataTemplate x:Key="IntakeFolderTemplate" x:DataType="models:IntakeFolderNode">
+            <DataTemplate x:Key="IntakeFolderTemplate" x:DataType="views:IntakeFolderRow">
                 <Border
                     Width="188"
                     Height="88"
@@ -95,11 +94,11 @@
                                 Width="28"
                                 Height="28"
                                 VerticalAlignment="Top"
-                                Background="{x:Bind IconColor, Converter={StaticResource HexBrush}}"
+                                Background="{x:Bind IconBrush}"
                                 CornerRadius="7">
                                 <FontIcon
                                     FontSize="12"
-                                    Foreground="{x:Bind IconForegroundColor, Converter={StaticResource HexBrush}}"
+                                    Foreground="{x:Bind IconForeground}"
                                     Glyph="&#xE8B7;" />
                             </Border>
                             <TextBlock

@@ -35,8 +35,8 @@ public sealed partial class IntakeWindow : Window
     private const int DesiredHeight = 760;
 
     private readonly IntakeQueue _queue;
-    private readonly ObservableCollection<IntakeItem> _items = new();
-    private readonly ObservableCollection<IntakeFolderNode> _folders = new();
+    private readonly ObservableCollection<IntakeFileRow> _items = new();
+    private readonly ObservableCollection<IntakeFolderRow> _folders = new();
     private readonly AppWindow _appWindow;
 
     private string _currentRel = string.Empty;
@@ -109,14 +109,14 @@ public sealed partial class IntakeWindow : Window
 
     private void RefreshQueue()
     {
-        IntakeItem? selected = FileList.SelectedItem as IntakeItem;
-        string keepId = selected?.Id ?? string.Empty;
+        IntakeFileRow? selected = FileList.SelectedItem as IntakeFileRow;
+        string keepId = selected?.Item.Id ?? string.Empty;
 
         List<IntakeItem> pending = _queue.Pending.ToList();
         _items.Clear();
         foreach (IntakeItem item in pending)
         {
-            _items.Add(item);
+            _items.Add(new IntakeFileRow(item));
         }
 
         int done = _queue.All.Count(i => !string.Equals(i.State, "pending", StringComparison.Ordinal));
@@ -131,7 +131,7 @@ public sealed partial class IntakeWindow : Window
             return;
         }
 
-        int index = _items.ToList().FindIndex(i => i.Id == keepId);
+        int index = _items.ToList().FindIndex(i => i.Item.Id == keepId);
         FileList.SelectedIndex = index >= 0 ? index : 0;
         ProgressSubText.Text = $"还剩 {_items.Count} 份等你安置";
     }
@@ -175,7 +175,7 @@ public sealed partial class IntakeWindow : Window
         _folders.Clear();
         foreach (IntakeFolderNode node in children)
         {
-            _folders.Add(node);
+            _folders.Add(new IntakeFolderRow(node));
         }
 
         RebuildBreadcrumb();
@@ -241,12 +241,12 @@ public sealed partial class IntakeWindow : Window
 
     private async void FolderGrid_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (_busy || e.ClickedItem is not IntakeFolderNode node)
+        if (_busy || e.ClickedItem is not IntakeFolderRow row)
         {
             return;
         }
 
-        await LoadLayerAsync(node.Rel);
+        await LoadLayerAsync(row.Rel);
     }
 
     private async Task GoUpAsync()
@@ -269,11 +269,13 @@ public sealed partial class IntakeWindow : Window
             return;
         }
 
-        if (FileList.SelectedItem is not IntakeItem item)
+        if (FileList.SelectedItem is not IntakeFileRow row)
         {
             TargetText.Text = "左边已经没有待整理的文件了";
             return;
         }
+
+        IntakeItem item = row.Item;
 
         if (string.IsNullOrEmpty(_currentRel))
         {
@@ -314,12 +316,12 @@ public sealed partial class IntakeWindow : Window
 
     private async Task SkipCurrentAsync()
     {
-        if (FileList.SelectedItem is not IntakeItem item)
+        if (FileList.SelectedItem is not IntakeFileRow row)
         {
             return;
         }
 
-        _queue.MarkState(item.Id, "skipped");
+        _queue.MarkState(row.Item.Id, "skipped");
         await _queue.SaveAsync();
         RefreshQueue();
         TargetText.Text = "已跳过，文件留在桌面";
@@ -346,7 +348,7 @@ public sealed partial class IntakeWindow : Window
 
     private void RefreshChrome()
     {
-        bool hasItem = FileList.SelectedItem is IntakeItem;
+        bool hasItem = FileList.SelectedItem is IntakeFileRow;
         bool hasDest = !string.IsNullOrEmpty(_currentRel);
 
         PlaceButton.IsEnabled = !_busy && hasItem && hasDest;
