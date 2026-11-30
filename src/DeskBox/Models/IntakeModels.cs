@@ -49,7 +49,7 @@ public sealed class IntakeItem
                 return "夹";
             }
 
-            string ext = Path.GetExtension(Name).TrimStart('.').ToLowerInvariant();
+            string ext = System.IO.Path.GetExtension(Name).TrimStart('.').ToLowerInvariant();
             return ext switch
             {
                 "doc" or "docx" or "wps" or "rtf" => "W",
@@ -91,7 +91,7 @@ public sealed class IntakeItem
             }
 
             string size = FormatSize(Size);
-            string ext = Path.GetExtension(Name).TrimStart('.').ToUpperInvariant();
+            string ext = System.IO.Path.GetExtension(Name).TrimStart('.').ToUpperInvariant();
             return string.IsNullOrEmpty(ext) ? size : $"{size} · {ext}";
         }
     }
