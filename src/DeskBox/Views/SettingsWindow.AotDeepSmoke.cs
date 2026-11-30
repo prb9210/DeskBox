@@ -17,7 +17,6 @@ public sealed partial class SettingsWindow
             "FileDisplaySettings",
             "ManagedStorage",
             "FileStackSettings",
-            "DesktopOrganizationSettings",
             "QuickCaptureSettings",
             "TodoSettings",
             "MusicSettings",

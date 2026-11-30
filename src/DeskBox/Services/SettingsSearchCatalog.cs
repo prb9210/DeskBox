@@ -87,7 +87,6 @@ internal static class SettingsSearchCatalog
         new("AppearanceDetail", "Settings.FileStacks.Title", null),
         new("AppearanceDetail", "Settings.FileWidget.FolderOpenBehavior.Title", "Settings.FileWidget.FolderOpenBehavior.Description"),
         new("AppearanceDetail", "Settings.FileWidget.SystemContextMenu.Title", "Settings.FileWidget.SystemContextMenu.Description"),
-        new("DesktopOrganizationSettings", "DesktopOrganization.Auto.SetupTitle", "DesktopOrganization.Auto.SetupDescription"),
         new("DesktopOrganizationSettings", "DesktopOrganization.Auto.Title", "DesktopOrganization.Auto.Description"),
         new("DesktopOrganizationSettings", "DesktopOrganization.Auto.Interval.Title", "DesktopOrganization.Auto.Interval.Description"),
         new("DesktopOrganizationSettings", "DesktopOrganization.Rules.ByType", "DesktopOrganization.Rules.ByTypeDescription"),

@@ -668,9 +668,6 @@ public partial class App
                 }
 
                 break;
-            case SettingsIpcMethods.HostDesktopOrgRefresh:
-                RunOnUi(() => _settingsHostWindow?.RefreshDesktopOrganizationState());
-                break;
             case SettingsIpcMethods.HostOneClickUpdate:
                 RunOnUi(async () =>
                 {

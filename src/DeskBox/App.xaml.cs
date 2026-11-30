@@ -128,7 +128,6 @@ public partial class App : Application
     private Window? _folderPickerHelperWindow;
     private MenuFlyout? _trayContextMenu;
     private bool _traySecondWindowSyncLogged;
-    private MenuFlyoutItem? _trayOrganizeDesktopItem;
     private MenuFlyoutSubItem? _trayParkWidgetItem;
     private MenuFlyoutSubItem? _trayRaiseWidgetItem;
     private MenuFlyoutItem? _trayMapFolderItem;
@@ -293,7 +292,6 @@ public partial class App : Application
     public NativeAppNotificationService? NativeNotificationService => _nativeNotificationService;
     public DisplayAreaWatcherService? DisplayAreaWatcher => _displayAreaWatcher;
     public TodoReminderService? TodoReminderService => _todoReminderService;
-    public DesktopAutoOrganizationWatcher? DesktopAutoOrganizationWatcher { get; private set; }
     public SettingsWindow? SettingsWindowInstance => _settingsWindow;
 
     public static bool IsVerboseLoggingEnabled => EnableVerboseLogging;
@@ -1703,37 +1701,6 @@ public partial class App : Application
             await RunOptionalStartupStepAsync(
                 "managed-storage-desktop-shortcut",
                 () => ManagedStorageDesktopShortcutService.SyncAsync());
-
-            RunOptionalStartupStep("desktop-auto-organization-watcher", () =>
-            {
-                DesktopAutoOrganizationWatcher = new DesktopAutoOrganizationWatcher(
-                    SettingsService,
-                    OrganizerService,
-                    widgetManager);
-                DesktopAutoOrganizationWatcher.ItemOrganized += ShowDesktopAutoOrganizationNotification;
-                DesktopAutoOrganizationWatcher.AutoOrganizationTargetUnavailable +=
-                    ShowDesktopAutoOrganizationTargetUnavailableNotification;
-                if (SuppressFileMutatingStartup)
-                {
-                    // Constructed now (event wiring intact) but held idle for
-                    // the suppression window: FileSystemWatcher stays off and
-                    // no organize pass can trigger while the storm lasts.
-                    var deferredStart = UiDispatcherQueue.CreateTimer();
-                    deferredStart.Interval = StartupStormPolicy.SuppressionWindow;
-                    deferredStart.Tick += (_, _) =>
-                    {
-                        deferredStart.Stop();
-                        DesktopAutoOrganizationWatcher?.Start();
-                    };
-                    deferredStart.Start();
-                    Log(
-                        "[Startup] Storm guard: desktop auto-organization watcher start deferred " +
-                        $"{StartupStormPolicy.SuppressionWindow.TotalMinutes:F0} minutes.");
-                    return;
-                }
-
-                DesktopAutoOrganizationWatcher.Start();
-            });
 
             // 待整理区：桌面新文件只登记进队列，不搬。和上面那条自动整理
             // 链路并存 —— 关掉自动整理之后，这条仍然要工作。
@@ -6765,15 +6732,6 @@ public partial class App : Application
                 _quickCaptureSettings?.StopAsync() ??
                 _quickCaptureClipboardRuntime?.StopAsync() ?? Task.CompletedTask,
                 shutdownGrace),
-            ShutdownStep.Sync("desktop-organization-watcher", () =>
-            {
-                if (DesktopAutoOrganizationWatcher is not null)
-                {
-                    DesktopAutoOrganizationWatcher.ItemOrganized -= ShowDesktopAutoOrganizationNotification;
-                    DesktopAutoOrganizationWatcher.Dispose();
-                    DesktopAutoOrganizationWatcher = null;
-                }
-            }),
             ShutdownStep.Sync("desktop-activation", () => { DesktopDoubleClickActivationService?.Dispose(); DesktopDoubleClickActivationService = null; }),
             ShutdownStep.Bounded("todo-reminders", () =>
                 _featureRuntimes?.DisposeAsync(TodoRemindersFeatureRuntimeId) ?? Task.CompletedTask,

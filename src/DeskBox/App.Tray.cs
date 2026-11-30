@@ -37,19 +37,6 @@ public partial class App
         var localization = LocalizationService;
         var contextMenu = new MenuFlyout();
         contextMenu.ShouldConstrainToRootBounds = false;
-        var organizeDesktopItem = new MenuFlyoutItem
-        {
-            Text = localization.T("Tray.OrganizeDesktop"),
-            Width = TrayMenuItemWidth,
-            Icon = new FontIcon { Glyph = "\uE74C" }
-        };
-        organizeDesktopItem.Loaded += OnTrayMenuVisualLoaded;
-        AttachTrayMenuItemInteraction(
-            organizeDesktopItem,
-            () => RunTraySettingsActionAsync(
-                contextMenu,
-                OpenDesktopOrganizationFromTray));
-
         var companionPanelItem = new MenuFlyoutItem
         {
             Text = "桌面管家面板",
@@ -219,7 +206,6 @@ public partial class App
             () => RunTrayMenuActionAsync(contextMenu, ExitApplication));
 
         _trayCreateWidgetItems.Clear();
-        contextMenu.Items.Add(organizeDesktopItem);
         contextMenu.Items.Add(screenshotItem);
         contextMenu.Items.Add(pinItem);
         contextMenu.Items.Add(delayedShotItem);
@@ -252,7 +238,6 @@ public partial class App
         _trayParkWidgetItem = parkWidgetItem;
         _trayRaiseWidgetItem = raiseWidgetItem;
         RefreshDrawerWidgetSubMenus();
-        _trayOrganizeDesktopItem = organizeDesktopItem;
         _trayMapFolderItem = mapFolderItem;
         _trayAddFeatureWidgetItem = addFeatureWidgetItem;
         _trayOpenManagedStorageItem = openManagedStorageItem;
@@ -619,10 +604,6 @@ public partial class App
     private void PrepareTrayContextMenu(MenuFlyout contextMenu)
     {
         bool canCreateWidget = WidgetManager is not null;
-        if (_trayOrganizeDesktopItem is not null)
-        {
-            _trayOrganizeDesktopItem.IsEnabled = canCreateWidget;
-        }
 
         foreach (var item in _trayCreateWidgetItems.Values)
         {
@@ -663,10 +644,6 @@ public partial class App
 
     private void OnSecondWindowTrayContextMenuOpened(object? sender, EventArgs args)
     {
-        if (_trayOrganizeDesktopItem is not null)
-        {
-            ApplySecondWindowTrayPresenterSettings(_trayOrganizeDesktopItem);
-        }
     }
 
     private void ApplySecondWindowTrayPresenterSettings(MenuFlyoutItemBase anchorItem)
@@ -1239,11 +1216,6 @@ public partial class App
     private void RefreshTrayMenuText()
     {
         RefreshDrawerWidgetSubMenus();
-        if (_trayOrganizeDesktopItem is not null)
-        {
-            _trayOrganizeDesktopItem.Text = LocalizationService.T(
-                "Tray.OrganizeDesktop");
-        }
 
         if (_trayMapFolderItem is not null)
         {
@@ -1648,12 +1620,6 @@ public partial class App
     private void OpenFeatureWidgetsFromTray()
     {
         ShowSettings("FeatureWidgets");
-    }
-
-    private void OpenDesktopOrganizationFromTray()
-    {
-        CancelBackgroundMemoryCleanup();
-        ShowDesktopOrganizationWindow();
     }
 
     private void OpenCompanionPanelFromTray()

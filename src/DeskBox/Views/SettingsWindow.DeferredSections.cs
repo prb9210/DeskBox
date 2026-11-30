@@ -103,9 +103,6 @@ public sealed partial class SettingsWindow
             case CompanionSettingsSection companionSettings:
                 companionSettings.Configure(_widgetActions, _hWnd);
                 break;
-            case DesktopOrganizationSettingsSection organizationSettings:
-                organizationSettings.Configure(_widgetActions, _appActions, _hWnd);
-                break;
             case DiskCleanSettingsSection diskCleanSettings:
                 diskCleanSettings.Configure(_hWnd);
                 break;

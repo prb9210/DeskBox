@@ -57,7 +57,6 @@ public sealed partial class SettingsWindow
         "AppearanceWindowSettings", "AppearanceAnimationSettings",
         // AppearanceDetail family
         "FileDisplaySettings", "ManagedStorage", "FileStackSettings",
-        "DesktopOrganizationSettings",
         // Maintenance family
         "BackupRestoreSettings", "CloudBackupSettings", "DataHealthSettings",
         "CompatibilityDiagnosticsSettings",
@@ -614,10 +613,6 @@ public sealed partial class SettingsWindow
         if (sectionTag == "FileStackSettings")
         {
             _ = ViewModel.RefreshFileStackRulePreviewFromDiskAsync();
-        }
-        if (sectionTag == "DesktopOrganizationSettings")
-        {
-            DesktopOrganizationSettingsSection.Refresh();
         }
         if (sectionTag == "Displays")
         {

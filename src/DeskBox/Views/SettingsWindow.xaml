@@ -1155,9 +1155,6 @@ Text="DeskBox" />
                     <DataTemplate x:Key="AppearanceDetailSectionTemplate" x:DataType="viewModels:SettingsViewModel">
                         <sections:FileWidgetSettingsSection x:Name="AppearanceDetailSection" Visibility="Collapsed" NavigationRequested="SettingsSection_NavigationRequested" />
                     </DataTemplate>
-                    <DataTemplate x:Key="DesktopOrganizationSettingsSectionTemplate" x:DataType="viewModels:SettingsViewModel">
-                        <sections:DesktopOrganizationSettingsSection x:Name="DesktopOrganizationSettingsSection" Visibility="Collapsed" />
-                    </DataTemplate>
                     <DataTemplate x:Key="DisplaysSectionTemplate" x:DataType="viewModels:SettingsViewModel">
                         <sections:DisplaySettingsSection x:Name="DisplaysSection" Visibility="Collapsed" />
                     </DataTemplate>
