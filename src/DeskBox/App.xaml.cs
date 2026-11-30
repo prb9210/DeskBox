@@ -5383,7 +5383,7 @@ public partial class App : Application
             IsSearchPopupVisible: _searchPopupWindow?.IsPopupVisible == true,
             IsDeskBoxForeground: isDeskBoxForeground,
             IsPointerOverDeskBox: isPointerOverDeskBox,
-            IsDesktopOrganizationOpen: _desktopOrganizationWindow is not null);
+            IsDesktopOrganizationOpen: false);
     }
 
     private static void CancelBackgroundMemoryCleanupDelay()
@@ -6105,12 +6105,6 @@ public partial class App : Application
             return false;
         }
 
-        if (_desktopOrganizationWindow is not null)
-        {
-            blockReason = "desktop-organization-open";
-            return false;
-        }
-
         if (_searchPopupWindow?.IsPopupVisible == true)
         {
             blockReason = "search-popup-visible";
@@ -6723,7 +6717,6 @@ public partial class App : Application
             // Hooks must be removed while their owning tray window still exists.
             ShutdownStep.Sync("global-hotkey", () => { GlobalHotkeyService?.Dispose(); GlobalHotkeyService = null; }),
             ShutdownStep.Sync("widgets", () => WidgetManager?.CloseAll()),
-            ShutdownStep.Sync("desktop-organization-window", () => { _desktopOrganizationWindow?.CloseForShutdown(); _desktopOrganizationWindow = null; }),
             ShutdownStep.Sync("settings-window", () =>
             {
                 _settingsWindow?.CloseForShutdown();
@@ -7045,11 +7038,6 @@ public partial class App : Application
         if (_searchPopupWindow is { IsPopupVisible: true } popup)
         {
             handles.Add(popup.WindowHandle);
-        }
-
-        if (_desktopOrganizationWindow is { } organize)
-        {
-            handles.Add(organize.WindowHandle);
         }
 
         return handles;
