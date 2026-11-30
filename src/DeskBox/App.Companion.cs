@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using DeskBox.Models;
 using DeskBox.Services;
 using DeskBox.Views;
@@ -32,6 +34,7 @@ public partial class App
         CompanionProcessHost.StartIfPresent();
         TryQueueCompanionLibraryWidgets();
         TryQueueCompanionWidgetDedupe();
+        StartPendingWatch();
     }
 
     private CompanionPanelWindow? _companionPanelWindow;
@@ -324,6 +327,62 @@ public partial class App
         }
 
         return false;
+    }
+
+    private bool _pendingWatchStarted;
+
+    /// <summary>
+    /// 引擎把拿不准的文件静默放进 _待归类，不叫人，用户就永远不知道有事要处理
+    /// （2026-11-30 用户问「为什么整理时不弹窗询问」）。这里每 90 秒看一眼
+    /// 待归类库存，比上次提示过的多就发一条系统通知；同一数量不重复打扰。
+    /// 不弹模态对话框：整理多半在后台跑，模态窗会挡住用户正在做的事。
+    /// </summary>
+    private void StartPendingWatch()
+    {
+        if (_pendingWatchStarted)
+        {
+            return;
+        }
+
+        _pendingWatchStarted = true;
+        _ = Task.Run(async () =>
+        {
+            int lastNotified = -1;
+            while (true)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(90)).ConfigureAwait(false);
+                try
+                {
+                    CompanionStatus status = await CompanionClient.GetStatusAsync().ConfigureAwait(false);
+                    if (!status.Reachable || status.PendingCount <= 0 || status.PendingCount <= lastNotified)
+                    {
+                        continue;
+                    }
+
+                    lastNotified = status.PendingCount;
+                    int count = status.PendingCount;
+                    UiDispatcherQueue?.TryEnqueue(() =>
+                    {
+                        try
+                        {
+                            EnsureNativeNotificationService();
+                            _nativeNotificationService?.TryShow(
+                                "有 " + count + " 个文件拿不准放哪",
+                                "打开桌面管家 →「待归类治理」，建议对就点「全部采纳建议」。",
+                                new Dictionary<string, string> { ["type"] = "companion-pending" });
+                        }
+                        catch (Exception ex)
+                        {
+                            Log("[Companion] pending notification failed: " + ex.Message);
+                        }
+                    });
+                }
+                catch
+                {
+                    // 引擎没起来（正在重启/升级）就下一轮再看。
+                }
+            }
+        });
     }
 
     private void TryQueueCompanionWidgetDedupe()
