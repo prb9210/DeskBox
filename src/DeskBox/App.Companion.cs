@@ -57,6 +57,33 @@ public partial class App
         _companionPanelWindow.ShowWindow();
     }
 
+    private ReorganizeWindow? _reorganizeWindow;
+
+    /// <summary>
+    /// 打开「重新整理」窗口（悬浮球右键进来的那条路）。单实例：重复点只把
+    /// 已有的窗口提到前面，不开第二份——两份窗口会各自刷新，看着像在打架。
+    /// </summary>
+    public void ShowReorganizeWindow()
+    {
+        CancelBackgroundMemoryCleanup();
+
+        if (_reorganizeWindow is null)
+        {
+            var window = new ReorganizeWindow();
+            _reorganizeWindow = window;
+            ThemeService.TrackWindow(window);
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(window, _reorganizeWindow))
+                {
+                    _reorganizeWindow = null;
+                }
+            };
+        }
+
+        _reorganizeWindow.ShowWindow();
+    }
+
     private void CompanionPanelWindow_Closed(object sender, Microsoft.UI.Xaml.WindowEventArgs args)
     {
         if (sender is not CompanionPanelWindow window)

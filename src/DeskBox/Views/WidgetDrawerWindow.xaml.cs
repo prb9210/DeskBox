@@ -1656,6 +1656,15 @@ public sealed partial class WidgetDrawerWindow : Window
         var organize = new MenuFlyoutItem { Text = "立即整理" };
         organize.Click += async (_, _) => await app.RunDrawerOrganizeAsync();
 
+        // 待归类里堆着东西时，这里是最短的一条路：右键 → 重新整理 → 选目录。
+        // 用户明确要求入口只放悬浮球右键，不要再往设置页塞。
+        var reorganize = new MenuFlyoutItem
+        {
+            Text = "重新整理待归类",
+            Icon = new FontIcon { Glyph = "\uE8B7" }
+        };
+        reorganize.Click += (_, _) => app.ShowReorganizeWindow();
+
         var library = new MenuFlyoutItem { Text = "打开资料库", Icon = new FontIcon { Glyph = "\uE8B7" } };
         library.Click += async (_, _) => await app.OpenDrawerLibraryAsync();
 
@@ -1810,6 +1819,7 @@ public sealed partial class WidgetDrawerWindow : Window
         flyout.Items.Add(search);
         flyout.Items.Add(plan);
         flyout.Items.Add(organize);
+        flyout.Items.Add(reorganize);
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(library);
         flyout.Items.Add(staging);
