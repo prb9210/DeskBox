@@ -2910,42 +2910,6 @@ public partial class App : Application
         }
     }
 
-    private void ShowDesktopAutoOrganizationNotification(
-        DesktopAutoOrganizationCompleted completed)
-    {
-        if (UiDispatcherQueue is { HasThreadAccess: false } dispatcherQueue)
-        {
-            dispatcherQueue.TryEnqueue(() =>
-                ShowDesktopAutoOrganizationNotification(completed));
-            return;
-        }
-
-        _nativeNotificationService?.TryShow(
-            LocalizationService.T("DesktopOrganization.Notification.Title"),
-            LocalizationService.Format(
-                "DesktopOrganization.Notification.Body",
-                completed.FileName,
-                completed.TargetWidgetName),
-            new Dictionary<string, string>
-            {
-                ["type"] = "desktop-organization",
-                ["historyId"] = completed.HistoryId
-            },
-            [
-                new NativeAppNotificationAction(
-                    LocalizationService.T("DesktopOrganization.Notification.Undo"),
-                    new Dictionary<string, string>
-                    {
-                        ["type"] = "desktop-organization",
-                        ["action"] = "undo",
-                        ["historyId"] = completed.HistoryId
-                    })
-            ],
-            options: new NativeAppNotificationOptions(
-                Tag: "desktop-auto-organization",
-                Group: DesktopOrganizationNotificationGroup));
-    }
-
     /// <summary>
     /// User-visible counterpart of the recoverable-skip policy: a rule whose
     /// target folder is temporarily unreachable keeps the auto-organization
