@@ -75,17 +75,40 @@ public sealed class IntakeQueue
         }
     }
 
-    private static readonly HashSet<string> SyncIgnoredNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> IgnoredNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "desktop.ini", "thumbs.db",
     };
 
-    private static readonly HashSet<string> SyncIgnoredExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> IgnoredExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".tmp", ".temp", ".part", ".crdownload", ".partial", ".download",
-        // 快捷方式是桌面常驻物，不是待归档资料；列进来只会把队列撑长。
-        ".lnk",
+        // 快捷方式/网址是桌面常驻物，不是待归档资料；列进队列只会把它撑长，
+        // 用户也从来不会把「某某 - 快捷方式.lnk」归进资料库。
+        ".lnk", ".url", ".website", ".ink",
     };
+
+    /// <summary>
+    /// 队列唯一的忽略口径：watcher、SyncDesktop、界面刷新三处都走这里，
+    /// 免得一边过滤一边漏（曾经出现过 watcher 送进来的 .lnk 一直留在列表里）。
+    /// </summary>
+    public static bool ShouldIgnore(string name)
+    {
+        if (string.IsNullOrEmpty(name) ||
+            name.StartsWith("~$", StringComparison.Ordinal) ||
+            name.StartsWith('.'))
+        {
+            return true;
+        }
+
+        if (IgnoredNames.Contains(name))
+        {
+            return true;
+        }
+
+        string ext = Path.GetExtension(name);
+        return !string.IsNullOrEmpty(ext) && IgnoredExtensions.Contains(ext);
+    }
 
     /// <summary>
     /// 把桌面「此刻已有的」文件补进队列。
@@ -108,13 +131,7 @@ public sealed class IntakeQueue
             foreach (string path in Directory.EnumerateFileSystemEntries(desktopPath))
             {
                 string name = Path.GetFileName(path);
-                if (SyncIgnoredNames.Contains(name))
-                {
-                    continue;
-                }
-
-                string ext = Path.GetExtension(name);
-                if (!string.IsNullOrEmpty(ext) && SyncIgnoredExtensions.Contains(ext))
+                if (ShouldIgnore(name))
                 {
                     continue;
                 }
@@ -158,6 +175,11 @@ public sealed class IntakeQueue
     public IntakeItem? Enqueue(string path, bool isFolder, long size)
     {
         string full = Path.GetFullPath(path);
+        if (ShouldIgnore(Path.GetFileName(full)))
+        {
+            return null;
+        }
+
         lock (_gate)
         {
             if (_items.Any(i => string.Equals(i.Path, full, StringComparison.OrdinalIgnoreCase)))

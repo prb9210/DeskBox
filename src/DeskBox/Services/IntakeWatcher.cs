@@ -27,16 +27,6 @@ public sealed class IntakeWatcher : IDisposable
     private const int SettleMilliseconds = 1200;
     private const int WatcherBufferSize = 64 * 1024;
 
-    private static readonly HashSet<string> IgnoredNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "desktop.ini", "thumbs.db",
-    };
-
-    private static readonly HashSet<string> IgnoredExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".tmp", ".temp", ".part", ".crdownload", ".partial", ".download",
-    };
-
     private readonly IntakeQueue _queue;
     private readonly string _desktopPath;
     private readonly FileSystemWatcher _watcher;
@@ -238,25 +228,12 @@ public sealed class IntakeWatcher : IDisposable
         }
     }
 
-    /// <summary>临时文件、系统文件、隐藏文件不进队列：这些是别的程序的工作产物。</summary>
-    private static bool ShouldIgnore(string path)
-    {
-        string name = Path.GetFileName(path);
-        if (string.IsNullOrEmpty(name) ||
-            name.StartsWith("~$", StringComparison.Ordinal) ||
-            name.StartsWith('.'))
-        {
-            return true;
-        }
-
-        if (IgnoredNames.Contains(name))
-        {
-            return true;
-        }
-
-        string ext = Path.GetExtension(name);
-        return !string.IsNullOrEmpty(ext) && IgnoredExtensions.Contains(ext);
-    }
+    /// <summary>
+    /// 临时文件、系统文件、隐藏文件、快捷方式不进队列。
+    /// 口径统一在 <see cref="IntakeQueue.ShouldIgnore"/>，别在这里另立一套。
+    /// </summary>
+    private static bool ShouldIgnore(string path) =>
+        IntakeQueue.ShouldIgnore(Path.GetFileName(path));
 
     public void Dispose()
     {

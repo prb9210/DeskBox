@@ -71,6 +71,9 @@ public sealed partial class IntakeWindow : Window
         RootGrid.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnRootPointerReleased), true);
         RootGrid.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(OnRootPointerLost), true);
         RootGrid.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler(OnRootPointerLost), true);
+        // ListView/GridView 会把 Enter 标成 Handled，XAML 里的 KeyDown 订阅收不到；
+        // 用 handledEventsToo 才能让「焦点在右边目录上按回车」也走归档。
+        RootGrid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(RootGrid_KeyDown), true);
 
         _ = InitializeAsync();
     }
@@ -142,7 +145,11 @@ public sealed partial class IntakeWindow : Window
         IntakeFileRow? selected = FileList.SelectedItem as IntakeFileRow;
         string keepId = selected?.Item.Id ?? string.Empty;
 
-        List<IntakeItem> pending = _queue.Pending.ToList();
+        // 历史队列里可能有统一过滤规则上线之前收进来的快捷方式条目：
+        // 显示层再拦一道，免得用户还得手动一条条跳过。
+        List<IntakeItem> pending = _queue.Pending
+            .Where(i => !IntakeQueue.ShouldIgnore(i.Name))
+            .ToList();
         _items.Clear();
         foreach (IntakeItem item in pending)
         {
@@ -338,7 +345,7 @@ public sealed partial class IntakeWindow : Window
         if (!ok || moved == 0)
         {
             string reason = failed.Count > 0
-                ? failed[0]
+                ? string.Join("；", failed.Take(3))
                 : string.IsNullOrWhiteSpace(message) ? "没搬成，看看文件是不是被别的程序占着" : message;
             TargetText.Text = reason;
             RefreshChrome();

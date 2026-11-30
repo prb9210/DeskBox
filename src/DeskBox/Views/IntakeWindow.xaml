@@ -13,7 +13,7 @@
         x:Name="RootGrid"
         Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
         IsTabStop="True"
-        KeyDown="RootGrid_KeyDown">
+>
 
         <Grid.Resources>
             <Style x:Key="IntakeFileItemStyle" TargetType="ListViewItem">
