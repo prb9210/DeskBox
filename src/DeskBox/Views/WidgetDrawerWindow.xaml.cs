@@ -1699,9 +1699,6 @@ public sealed partial class WidgetDrawerWindow : Window
         var search = new MenuFlyoutItem { Text = "搜索文件…", Icon = new FontIcon { Glyph = "\uE721" } };
         search.Click += (_, _) => app.OpenSearchPopup();
 
-        var plan = new MenuFlyoutItem { Text = "预览整理" };
-        plan.Click += async (_, _) => await app.ShowDrawerOrganizePreviewAsync();
-
         var organize = new MenuFlyoutItem { Text = "待整理区…" };
         organize.Click += (_, _) => app.ShowIntakeWindow();
 

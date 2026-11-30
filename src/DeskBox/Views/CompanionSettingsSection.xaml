@@ -258,7 +258,7 @@
                         <TextBlock Text="立即操作" Style="{StaticResource SettingTitleTextStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="ApplyNowButton" Click="ApplyNowButton_Click" Style="{StaticResource AccentActionButtonStyle}" Content="立即整理" />
+                        <Button x:Name="ApplyNowButton" Click="ApplyNowButton_Click" Style="{StaticResource AccentActionButtonStyle}" Content="打开待整理区" />
                         <Button x:Name="BackupNowButton" Click="BackupNowButton_Click" Content="立即备份" />
                     </StackPanel>
                 </Grid>
@@ -503,7 +503,7 @@
                     </StackPanel>
                     <Button Grid.Column="1" Click="RefreshPlanButton_Click" Content="刷新" VerticalAlignment="Center" />
                 </Grid>
-                <TextBlock Style="{StaticResource SettingDescriptionTextStyle}" Text="只预览不会移动；确认无误再点上面的「立即整理」" />
+                <TextBlock Style="{StaticResource SettingDescriptionTextStyle}" Text="只是计划预览，不会动文件；要真正归位，点上面的「打开待整理区」自己选目录" />
             </StackPanel>
         </Border>
         <StackPanel x:Name="PlanList" Spacing="6" Margin="16,6,16,14" />

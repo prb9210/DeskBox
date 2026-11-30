@@ -79,6 +79,7 @@ public sealed partial class IntakeWindow : Window
     {
         await _queue.LoadAsync();
         _queue.DropMissing();
+        await SyncDesktopIntoQueueAsync();
         RefreshQueue();
         await LoadLayerAsync(string.Empty);
         RefreshChrome();
@@ -105,6 +106,7 @@ public sealed partial class IntakeWindow : Window
         // 窗口在后台时桌面可能又多了文件：重新读一次队列，别让用户看到旧列表。
         await _queue.LoadAsync();
         _queue.DropMissing();
+        await SyncDesktopIntoQueueAsync();
         RefreshQueue();
         RefreshChrome();
     }
@@ -116,6 +118,24 @@ public sealed partial class IntakeWindow : Window
     }
 
     // ---------------- 队列 ----------------
+
+    /// <summary>
+    /// 桌面此刻已有的文件全补进队列 —— 只等 watcher 的话，程序后装或用户
+    /// 先丢文件再开窗口，这一屏就是空的。
+    /// </summary>
+    private async Task SyncDesktopIntoQueueAsync()
+    {
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (desktop.Length == 0)
+        {
+            return;
+        }
+
+        if (_queue.SyncDesktop(desktop) > 0)
+        {
+            await _queue.SaveAsync();
+        }
+    }
 
     private void RefreshQueue()
     {

@@ -7,7 +7,20 @@ public partial class App
 {
     private DesktopOrganizationWindow? _desktopOrganizationWindow;
 
-    public DesktopOrganizationWindow ShowDesktopOrganizationWindow(IntPtr ownerHwnd = default)
+    /// <summary>
+    /// 1.11.2 起所有「整理」入口统一指向待整理区。
+    /// 旧窗口会按规则自己判定落点并直接搬，和「不再自动判定、由用户点目录」的方向相反，
+    /// 所以入口一律改道（托盘、抽屉右键、设置页三处、IPC 都走这里）。
+    /// 旧窗口类与其启动逻辑保留在 <see cref="ShowLegacyDesktopOrganizationWindow"/>，目前无调用方。
+    /// </summary>
+    public DesktopOrganizationWindow? ShowDesktopOrganizationWindow(IntPtr ownerHwnd = default)
+    {
+        CancelBackgroundMemoryCleanup();
+        ShowIntakeWindow(ownerHwnd);
+        return null;
+    }
+
+    private DesktopOrganizationWindow ShowLegacyDesktopOrganizationWindow(IntPtr ownerHwnd = default)
     {
         CancelBackgroundMemoryCleanup();
         if (_desktopOrganizationWindow is null)

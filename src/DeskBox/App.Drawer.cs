@@ -475,8 +475,18 @@ public partial class App
         return Task.CompletedTask;
     }
 
-    /// <summary>「立即整理」：POST /api/apply，结束后刷新角标并闪一下。</summary>
-    internal async Task RunDrawerOrganizeAsync()
+    /// <summary>
+    /// 「立即整理」：1.11.2 起改为打开待整理区，不再 POST /api/apply。
+    /// /api/apply 会让引擎按规则自己判定落点并搬整张桌面 —— 正是用户反馈
+    /// 「点了整理，文档就跑到别的格子里」的那条路径。
+    /// </summary>
+    internal Task RunDrawerOrganizeAsync()
+    {
+        ShowIntakeWindow();
+        return Task.CompletedTask;
+    }
+
+    private async Task RunLegacyDrawerOrganizeAsync()
     {
         (bool ok, string message) = await CompanionClient.PostAsync("/api/apply");
         if (!ok)

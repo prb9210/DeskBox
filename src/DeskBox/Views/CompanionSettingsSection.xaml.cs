@@ -256,8 +256,15 @@ public sealed partial class CompanionSettingsSection : UserControl
 
     // --------------------------------------------------------------- actions
 
-    private async void ApplyNowButton_Click(object sender, RoutedEventArgs e) =>
-        await RunActionAsync("/api/apply", "整理", RefreshPlanAsync);
+    private void ApplyNowButton_Click(object sender, RoutedEventArgs e)
+    {
+        // 1.11.2：不再 POST /api/apply（那是引擎按规则自动搬），改为打开待整理区。
+        if (Microsoft.UI.Xaml.Application.Current is App app)
+        {
+            app.ShowIntakeWindow();
+            ActionMessage.Text = "已打开待整理区：左边是把文件放进来，右边点目录放进去。";
+        }
+    }
 
     private async void BackupNowButton_Click(object sender, RoutedEventArgs e) =>
         await RunActionAsync("/api/backup", "备份", null);

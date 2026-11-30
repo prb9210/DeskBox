@@ -75,6 +75,82 @@ public sealed class IntakeQueue
         }
     }
 
+    private static readonly HashSet<string> SyncIgnoredNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "desktop.ini", "thumbs.db",
+    };
+
+    private static readonly HashSet<string> SyncIgnoredExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".tmp", ".temp", ".part", ".crdownload", ".partial", ".download",
+        // 快捷方式是桌面常驻物，不是待归档资料；列进来只会把队列撑长。
+        ".lnk",
+    };
+
+    /// <summary>
+    /// 把桌面「此刻已有的」文件补进队列。
+    ///
+    /// 只等 watcher 是不够的：程序后装、或者用户先把文件丢到桌面再打开窗口，
+    /// 队列里就只有打开之后新来的那几个 —— 用户看到空窗口会以为整理没生效
+    /// （这正是「点了整理桌面却什么都没进待整理区」的观感来源之一）。
+    /// 已在队列里的同一路径会 Enqueue 去重，重复调用安全。
+    /// </summary>
+    public int SyncDesktop(string desktopPath)
+    {
+        if (string.IsNullOrWhiteSpace(desktopPath) || !Directory.Exists(desktopPath))
+        {
+            return 0;
+        }
+
+        int added = 0;
+        try
+        {
+            foreach (string path in Directory.EnumerateFileSystemEntries(desktopPath))
+            {
+                string name = Path.GetFileName(path);
+                if (SyncIgnoredNames.Contains(name))
+                {
+                    continue;
+                }
+
+                string ext = Path.GetExtension(name);
+                if (!string.IsNullOrEmpty(ext) && SyncIgnoredExtensions.Contains(ext))
+                {
+                    continue;
+                }
+
+                bool isFolder = Directory.Exists(path);
+                long size = 0;
+                if (!isFolder)
+                {
+                    try
+                    {
+                        size = new FileInfo(path).Length;
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
+                }
+
+                if (Enqueue(path, isFolder, size) is not null)
+                {
+                    added++;
+                }
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+
+        return added;
+    }
+
     /// <summary>
     /// 把桌面上新出现的文件/文件夹收进队列。已在队列里的同一路径直接跳过
     /// （桌面 watcher 对同一文件会重复报 Created/Changed）。
