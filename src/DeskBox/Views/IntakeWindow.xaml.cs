@@ -335,9 +335,11 @@ public sealed partial class IntakeWindow : Window
             await LoadLayerAsync(string.Empty);
         }
 
+        // 先刷状态再写文案：RefreshChrome 会把 TargetText 改回「将移动到…」，
+        // 顺序反了用户就永远看不到「已放到」。
+        RefreshChrome();
         TargetText.Text = $"已放到 {destLabel}";
         UndoButton.IsEnabled = !string.IsNullOrEmpty(_lastBatch);
-        RefreshChrome();
         return true;
     }
 
@@ -410,11 +412,15 @@ public sealed partial class IntakeWindow : Window
     private DateTime _hoverStarted;
     private DispatcherTimer? _hoverTimer;
 
-    private double DragThreshold => ModeSwitch.IsOn ? DragThresholdDrag : DragThresholdPick;
+    private bool _dragMode;
 
-    private void ModeSwitch_Toggled(object sender, RoutedEventArgs e)
+    private double DragThreshold => _dragMode ? DragThresholdDrag : DragThresholdPick;
+
+    private void ModeButton_Click(object sender, RoutedEventArgs e)
     {
-        TargetText.Text = ModeSwitch.IsOn
+        _dragMode = !_dragMode;
+        ModeButton.Content = _dragMode ? "拖拽模式" : "点选模式";
+        TargetText.Text = _dragMode
             ? "拖拽模式：按住左边的文件拖到格子上，停半秒进下一层"
             : "点选模式：点格子进下一层，回车放这里";
     }

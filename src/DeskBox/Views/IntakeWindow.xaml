@@ -179,14 +179,13 @@
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                     Text="桌面新增的文件会先到这里" />
             </StackPanel>
-            <ToggleSwitch
-                x:Name="ModeSwitch"
+            <Button
+                x:Name="ModeButton"
                 Grid.Column="1"
+                Padding="12,5"
                 HorizontalAlignment="Right"
-                MinWidth="0"
-                OffContent="点选模式"
-                OnContent="拖拽模式"
-                Toggled="ModeSwitch_Toggled"
+                Click="ModeButton_Click"
+                Content="点选模式"
                 VerticalAlignment="Center" />
         </Grid>
 
