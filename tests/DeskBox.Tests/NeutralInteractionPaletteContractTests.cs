@@ -239,12 +239,11 @@ public sealed class NeutralInteractionPaletteContractTests
         // must keep resolving WinUI tokens through the scoped helper, and
         // the long-lived settings section must rebuild its rows on theme
         // flips because its brushes are build-time snapshots.
-        string section = Read("src/DeskBox/Views/SettingsSections/DesktopOrganizationSettingsSection.xaml.cs");
         string hotkeyDialog = Read("src/DeskBox/Views/Dialogs/HotkeyRecorderDialog.xaml.cs");
         string abandonDialog = Read("src/DeskBox/Controls/DesktopOrganizationAbandonDialog.cs");
         string previewCard = Read("src/DeskBox/Controls/DesktopOrganizationPreviewCard.xaml.cs");
 
-        foreach (string code in new[] { section, hotkeyDialog, abandonDialog, previewCard })
+        foreach (string code in new[] { hotkeyDialog, abandonDialog, previewCard })
         {
             foreach (string key in ThemedWinUiTokenKeys)
             {
@@ -253,8 +252,6 @@ public sealed class NeutralInteractionPaletteContractTests
 
             Assert.Contains("NeutralInteractionBrush.ResolveThemedResource", code, StringComparison.Ordinal);
         }
-
-        Assert.Contains("ActualThemeChanged", section, StringComparison.Ordinal);
     }
 
     private static readonly string[] ThemedWinUiTokenKeys =

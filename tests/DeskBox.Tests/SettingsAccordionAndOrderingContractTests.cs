@@ -560,25 +560,6 @@ public sealed class SettingsAccordionAndOrderingContractTests
             xaml, "toolkit:SettingsExpander", "HeaderKey=\"Glance.Transition.Title\""));
     }
 
-    // Spec L4: the desktop-organization auto card is an expander hosting the
-    // 整理时机 (interval) sub-card.
-    [Fact]
-    public void DesktopOrganization_AutoCard_IsAnExpanderWithIntervalChild()
-    {
-        string xaml = ReadRepositoryFile(
-            "src/DeskBox/Views/SettingsSections/DesktopOrganizationSettingsSection.xaml");
-
-        Match? expander = FindOpeningTag(
-            xaml, "toolkit:SettingsExpander", "HeaderKey=\"DesktopOrganization.Auto.Title\"");
-        Assert.NotNull(expander);
-
-        int interval = IndexOfOrFail(
-            xaml, "HeaderKey=\"DesktopOrganization.Auto.Interval.Title\"", "DesktopOrganization section");
-        Assert.True(expander.Index < interval,
-            "DesktopOrganization section: the 整理时机 sub-card must come after the " +
-            "auto-organize expander declaration.");
-    }
-
     // Spec Z1: expanders must never carry HorizontalContentAlignment="Right".
     // The toolkit forwards that property into the inner muxc:Expander content
     // area, right-aligning the whole expanded item block (the "empty left,

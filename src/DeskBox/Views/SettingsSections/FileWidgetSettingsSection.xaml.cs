@@ -112,11 +112,6 @@ public sealed partial class FileWidgetSettingsSection : UserControl
         }
     }
 
-    private void OrganizeDesktopButton_Click(object sender, RoutedEventArgs e)
-    {
-        AppActions?.ShowDesktopOrganizationWindow();
-    }
-
     /// <summary>
     /// Opens the organizer panel from 设置. Deliberately goes through App
     /// directly: adding a member to ISettingsAppActions would break every

@@ -71,7 +71,6 @@ public sealed class StartupResilienceContractTests
         Assert.Contains("\"onboarding\"", launch, StringComparison.Ordinal);
         Assert.Contains("\"theme-refresh\"", launch, StringComparison.Ordinal);
         Assert.Contains("\"quick-capture-clipboard\"", launch, StringComparison.Ordinal);
-        Assert.Contains("\"desktop-auto-organization-watcher\"", launch, StringComparison.Ordinal);
         Assert.Contains("\"display-area-watcher\"", launch, StringComparison.Ordinal);
         Assert.Contains("\"apply-pending-restore\"", launch, StringComparison.Ordinal);
         Assert.Contains("\"desktop-organization-recovery\"", launch, StringComparison.Ordinal);

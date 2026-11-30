@@ -213,7 +213,6 @@ public static class SettingsIpcMethods
     public const string HostShowGlance = "host.show-glance";
     public const string HostUpdateStateRefresh = "host.update-state";
     public const string HostQueueUpdateResult = "host.queue-update-result";
-    public const string HostDesktopOrgRefresh = "host.desktop-org-refresh";
     public const string HostOneClickUpdate = "host.one-click-update";
     public const string HostShutdown = "host.shutdown";
     /// <summary>

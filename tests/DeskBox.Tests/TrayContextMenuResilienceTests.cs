@@ -149,10 +149,10 @@ public sealed class TrayContextMenuResilienceTests
             "private void CreateTrayIcon()",
             "/// <summary>Attempts per tray creation pass");
         Assert.DoesNotContain(".Click +=", create, StringComparison.Ordinal);
-        // Eleven fixed items: organize, companion panel, drawer, show all,
-        // hide all, map folder, feature widgets, settings, managed storage,
-        // update, exit.
-        Assert.Equal(16, CountOccurrences(create, "AttachTrayMenuItemInteraction("));
+        // Fixed items: companion panel, drawer, show all, hide all, map folder,
+        // feature widgets, settings, managed storage, update, exit, ...
+        // 自动整理的「桌面整理」项已于 1.11.3 删除。
+        Assert.Equal(15, CountOccurrences(create, "AttachTrayMenuItemInteraction("));
 
         string createWidget = Slice(
             tray,

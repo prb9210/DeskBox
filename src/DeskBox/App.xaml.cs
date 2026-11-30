@@ -1715,25 +1715,6 @@ public partial class App : Application
             // SMB timeout, and could trip the 90s startup watchdog into the
             // unattended-exit loop. The probe is advisory only — truly fire
             // and forget, matching the comment above.
-            RunOptionalStartupStep(
-                "desktop-organization-target-availability",
-                () =>
-                {
-                    _ = Task.Run(() =>
-                    {
-                        try
-                        {
-                            DesktopOrganizationTargetAvailabilityAdvisor.WarnIfUnavailableTargets(
-                                SettingsService,
-                                ShowDesktopAutoOrganizationTargetUnavailableNotification);
-                        }
-                        catch (Exception ex)
-                        {
-                            Log($"[Startup] Target availability probe failed: {ex.Message}");
-                        }
-                    });
-                });
-
             if (!recoveryDecisionPending)
             {
                 await RunOptionalStartupStepAsync(
@@ -2907,72 +2888,6 @@ public partial class App : Application
         else
         {
             _ = RaiseTrayWidgetsAsync();
-        }
-    }
-
-    /// <summary>
-    /// User-visible counterpart of the recoverable-skip policy: a rule whose
-    /// target folder is temporarily unreachable keeps the auto-organization
-    /// switch on and is skipped at runtime, and this notice makes that skip
-    /// visible instead of silent. Shared by the startup availability advisor
-    /// and the watcher's move-time unavailability episodes.
-    /// </summary>
-    private void ShowDesktopAutoOrganizationTargetUnavailableNotification(
-        DesktopOrganizationTargetUnavailableSummary summary)
-    {
-        if (UiDispatcherQueue is { HasThreadAccess: false } dispatcherQueue)
-        {
-            dispatcherQueue.TryEnqueue(() =>
-                ShowDesktopAutoOrganizationTargetUnavailableNotification(summary));
-            return;
-        }
-
-        if (LocalizationService is null || IsShuttingDown ||
-            summary.WidgetNames.Count == 0)
-        {
-            return;
-        }
-
-        string title = LocalizationService.T(
-            "DesktopOrganization.Auto.TargetUnavailableTitle");
-        string message = summary.WidgetNames.Count == 1
-            ? LocalizationService.Format(
-                "DesktopOrganization.Auto.TargetUnavailableBody.Widget",
-                summary.WidgetNames[0])
-            : LocalizationService.Format(
-                "DesktopOrganization.Auto.TargetUnavailableBody.Count",
-                summary.WidgetNames.Count);
-        if (_nativeNotificationService?.TryShow(
-                title,
-                message,
-                new Dictionary<string, string>
-                {
-                    ["type"] = "settings",
-                    ["section"] = "DesktopOrganizationSettings"
-                },
-                options: new NativeAppNotificationOptions(
-                    Tag: DesktopOrganizationTargetUnavailableNotificationTag,
-                    Group: DesktopOrganizationNotificationGroup)) == true || _trayIcon is null)
-        {
-            return;
-        }
-
-        try
-        {
-            _trayIcon.ShowNotification(
-                title,
-                message,
-                NotificationIcon.Warning,
-                customIconHandle: null,
-                largeIcon: false,
-                sound: false,
-                respectQuietTime: true,
-                realtime: false,
-                timeout: TimeSpan.FromSeconds(10));
-        }
-        catch (Exception ex)
-        {
-            Log($"[DesktopAutoOrganization] Target-unavailable notification failed: {ex.Message}");
         }
     }
 

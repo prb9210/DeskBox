@@ -117,7 +117,7 @@ public sealed class SettingsNavigationTransitionContractTests
         string[] navOrder = new[] { "General", "AppearanceDetail" };
         string[] subOrder = new[]
         {
-            "FileDisplaySettings", "ManagedStorage", "FileStackSettings", "DesktopOrganizationSettings"
+            "FileDisplaySettings", "ManagedStorage", "FileStackSettings"
         };
 
         float Forward(string previous, string next) =>

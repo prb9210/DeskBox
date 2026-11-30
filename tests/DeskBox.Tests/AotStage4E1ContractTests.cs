@@ -32,24 +32,14 @@ public sealed class AotStage4E1ContractTests
     {
         string taskView = ReadRepositoryFile(
             "src/DeskBox/Controls/DesktopOrganizationTaskView.xaml");
-        string settingsSection = ReadRepositoryFile(
-            "src/DeskBox/Views/SettingsSections/DesktopOrganizationSettingsSection.xaml");
 
         Assert.Contains(
             "ToolTipService.ToolTip=\"{x:Bind StoragePathText.Text, Mode=OneWay}\"",
             taskView,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "ToolTipService.ToolTip=\"{x:Bind RuleDetailPath.Text, Mode=OneWay}\"",
-            settingsSection,
-            StringComparison.Ordinal);
         Assert.DoesNotContain(
             "ToolTipService.ToolTip=\"{Binding Text, RelativeSource={RelativeSource Self}}\"",
             taskView,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "ToolTipService.ToolTip=\"{Binding Text, RelativeSource={RelativeSource Self}}\"",
-            settingsSection,
             StringComparison.Ordinal);
     }
 
@@ -60,8 +50,6 @@ public sealed class AotStage4E1ContractTests
         string markdownCode = ReadRepositoryFile("src/DeskBox/Controls/MarkdownSourceEditor.xaml.cs");
         string taskCode = ReadRepositoryFile(
             "src/DeskBox/Controls/DesktopOrganizationTaskView.xaml.cs");
-        string settingsCode = ReadRepositoryFile(
-            "src/DeskBox/Views/SettingsSections/DesktopOrganizationSettingsSection.xaml.cs");
 
         Assert.Contains("IsPinnedProperty", pinCode, StringComparison.Ordinal);
         Assert.Contains("nameof(IsPinned)", pinCode, StringComparison.Ordinal);
@@ -69,7 +57,6 @@ public sealed class AotStage4E1ContractTests
         Assert.Contains("IsReadOnlyProperty", markdownCode, StringComparison.Ordinal);
         Assert.Contains("PlaceholderTextProperty", markdownCode, StringComparison.Ordinal);
         Assert.Contains("StoragePathText.Text =", taskCode, StringComparison.Ordinal);
-        Assert.Contains("RuleDetailPath.Text =", settingsCode, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -37,7 +37,6 @@ public sealed class SettingsIpcCommandSurfaceContractTests
         nameof(SettingsIpcMethods.HostShowGlance),
         nameof(SettingsIpcMethods.HostUpdateStateRefresh),
         nameof(SettingsIpcMethods.HostQueueUpdateResult),
-        nameof(SettingsIpcMethods.HostDesktopOrgRefresh),
         nameof(SettingsIpcMethods.HostOneClickUpdate),
         nameof(SettingsIpcMethods.HostShutdown),
     ];
