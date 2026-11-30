@@ -389,10 +389,11 @@ internal sealed partial class CaptureOverlayWindow
 
             case "undo":
             case "redo":
+                // 箭头 U+21B6/U+21B7 走默认字体（Segoe UI），不要把已下线的
+                // Segoe UI Symbol 钉进来 —— TodoColorMarkerFontSafetyContractTests 盯着。
                 Place(new TextBlock
                 {
                     Text = name == "undo" ? "\u21B6" : "\u21B7",
-                    FontFamily = new FontFamily("Segoe UI Symbol"),
                     FontSize = 19,
                     Foreground = brush
                 }, 1, 0);

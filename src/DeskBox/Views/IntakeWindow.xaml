@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:DeskBox.Models"
+    xmlns:views="using:DeskBox.Views"
     mc:Ignorable="d">
 
     <Grid
@@ -15,6 +16,7 @@
         KeyDown="RootGrid_KeyDown">
 
         <Grid.Resources>
+            <views:HexBrushConverter x:Key="HexBrush" />
             <Style x:Key="IntakeFileItemStyle" TargetType="ListViewItem">
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Padding" Value="10,0" />
@@ -41,14 +43,14 @@
                         Width="34"
                         Height="34"
                         VerticalAlignment="Center"
-                        Background="{x:Bind BadgeBrush}"
+                        Background="{x:Bind BadgeColor, Converter={StaticResource HexBrush}}"
                         CornerRadius="7">
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="13"
                             FontWeight="Bold"
-                            Foreground="{x:Bind BadgeForeground}"
+                            Foreground="{x:Bind BadgeForegroundColor, Converter={StaticResource HexBrush}}"
                             Text="{x:Bind Badge}" />
                     </Border>
                     <StackPanel
@@ -93,11 +95,11 @@
                                 Width="28"
                                 Height="28"
                                 VerticalAlignment="Top"
-                                Background="{x:Bind IconBrush}"
+                                Background="{x:Bind IconColor, Converter={StaticResource HexBrush}}"
                                 CornerRadius="7">
                                 <FontIcon
                                     FontSize="12"
-                                    Foreground="{x:Bind IconForeground}"
+                                    Foreground="{x:Bind IconForegroundColor, Converter={StaticResource HexBrush}}"
                                     Glyph="&#xE8B7;" />
                             </Border>
                             <TextBlock

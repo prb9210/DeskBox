@@ -1,15 +1,17 @@
 using System;
 using System.IO;
-using Microsoft.UI.Xaml.Media;
-using Windows.UI;
 
 namespace DeskBox.Models;
 
 /// <summary>
 /// 待整理队列里的一项。
 ///
-/// 只做展示与持久化，不含任何判定逻辑：落点永远来自用户点的目录，
+/// 只做数据与文案，不含任何判定逻辑：落点永远来自用户点的目录，
 /// 这里存的 <see cref="Suggest"/> 只是界面上一条灰色提示。
+///
+/// 颜色只给 hex 字符串，不给 Brush —— DeskBox.Models 带 WinUI 类型会
+/// 触发 ModuleBoundaryContractTests（新模型必须落在 UI 命名空间）。
+/// 界面侧由 HexBrushConverter 转成 Brush。
 /// </summary>
 public sealed class IntakeItem
 {
@@ -37,7 +39,7 @@ public sealed class IntakeItem
 
     public bool IsFolder => string.Equals(Kind, "folder", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>方块里的那个字母：按类型给 W / X / P / I / 夹。</summary>
+    /// <summary>方块里的那个字母：按类型给 W / X / P / 图 / Z / T / 夹。</summary>
     public string Badge
     {
         get
@@ -47,7 +49,7 @@ public sealed class IntakeItem
                 return "夹";
             }
 
-            string ext = System.IO.Path.GetExtension(Name).TrimStart('.').ToLowerInvariant();
+            string ext = Path.GetExtension(Name).TrimStart('.').ToLowerInvariant();
             return ext switch
             {
                 "doc" or "docx" or "wps" or "rtf" => "W",
@@ -62,21 +64,23 @@ public sealed class IntakeItem
         }
     }
 
-    public Brush BadgeBrush => Palette(Badge).Bg;
+    /// <summary>方块底色，"#AARRGGBB"。</summary>
+    public string BadgeColor => Palette(Badge).Bg;
 
-    public Brush BadgeForeground => Palette(Badge).Fg;
+    /// <summary>方块里的字色。</summary>
+    public string BadgeForegroundColor => Palette(Badge).Fg;
 
-    private static (SolidColorBrush Bg, SolidColorBrush Fg) Palette(string badge) => badge switch
+    private static (string Bg, string Fg) Palette(string badge) => badge switch
     {
-        "W" => (Solid(0xED, 0xF3, 0xFB), Solid(0x2C, 0x6C, 0xB0)),
-        "X" => (Solid(0xEA, 0xF6, 0xEE), Solid(0x1B, 0x7A, 0x43)),
-        "P" => (Solid(0xFC, 0xEB, 0xEA), Solid(0xB3, 0x26, 0x1E)),
-        "图" => (Solid(0xEF, 0xEE, 0xF9), Solid(0x4B, 0x45, 0xA0)),
-        "夹" => (Solid(0xFD, 0xF1, 0xE7), Solid(0xB4, 0x61, 0x1A)),
-        _ => (Solid(0xF2, 0xF2, 0xF2), Solid(0x5C, 0x5C, 0x5C)),
+        "W" => (Hex(0xED, 0xF3, 0xFB), Hex(0x2C, 0x6C, 0xB0)),
+        "X" => (Hex(0xEA, 0xF6, 0xEE), Hex(0x1B, 0x7A, 0x43)),
+        "P" => (Hex(0xFC, 0xEB, 0xEA), Hex(0xB3, 0x26, 0x1E)),
+        "图" => (Hex(0xEF, 0xEE, 0xF9), Hex(0x4B, 0x45, 0xA0)),
+        "夹" => (Hex(0xFD, 0xF1, 0xE7), Hex(0xB4, 0x61, 0x1A)),
+        _ => (Hex(0xF2, 0xF2, 0xF2), Hex(0x5C, 0x5C, 0x5C)),
     };
 
-    /// <summary>「2.4 MB · Word」这行副标题。</summary>
+    /// <summary>「2.4 MB · DOCX」这行副标题。</summary>
     public string MetaText
     {
         get
@@ -87,7 +91,7 @@ public sealed class IntakeItem
             }
 
             string size = FormatSize(Size);
-            string ext = System.IO.Path.GetExtension(Name).TrimStart('.').ToUpperInvariant();
+            string ext = Path.GetExtension(Name).TrimStart('.').ToUpperInvariant();
             return string.IsNullOrEmpty(ext) ? size : $"{size} · {ext}";
         }
     }
@@ -110,7 +114,7 @@ public sealed class IntakeItem
             : $"{kb / 1024.0:0.0} MB";
     }
 
-    private static SolidColorBrush Solid(byte r, byte g, byte b) => new(Color.FromArgb(0xFF, r, g, b));
+    private static string Hex(byte r, byte g, byte b) => $"#FF{r:X2}{g:X2}{b:X2}";
 }
 
 /// <summary>资料库里的一层子目录（/api/library/tree 的 children[]）。</summary>
@@ -135,20 +139,20 @@ public sealed class IntakeFolderNode
     public string ArrowText => HasChildren ? "›" : string.Empty;
 
     /// <summary>按名字给一个稳定的色相，八个大类一眼能分。</summary>
-    public Brush IconBrush => Palette(Math.Abs(StableHash(Name)) % 8).Bg;
+    public string IconColor => Palette(Math.Abs(StableHash(Name)) % 8).Bg;
 
-    public Brush IconForeground => Palette(Math.Abs(StableHash(Name)) % 8).Fg;
+    public string IconForegroundColor => Palette(Math.Abs(StableHash(Name)) % 8).Fg;
 
-    private static (SolidColorBrush Bg, SolidColorBrush Fg) Palette(int slot) => slot switch
+    private static (string Bg, string Fg) Palette(int slot) => slot switch
     {
-        0 => (Solid(0xED, 0xF3, 0xFB), Solid(0x2C, 0x6C, 0xB0)),
-        1 => (Solid(0xEF, 0xEE, 0xF9), Solid(0x4B, 0x45, 0xA0)),
-        2 => (Solid(0xFD, 0xF1, 0xE7), Solid(0xB4, 0x61, 0x1A)),
-        3 => (Solid(0xEA, 0xF4, 0xF6), Solid(0x1B, 0x6C, 0x7A)),
-        4 => (Solid(0xEA, 0xF6, 0xEE), Solid(0x1B, 0x7A, 0x43)),
-        5 => (Solid(0xFC, 0xEB, 0xEA), Solid(0xB3, 0x26, 0x1E)),
-        6 => (Solid(0xE9, 0xEE, 0xFA), Solid(0x2B, 0x4A, 0x8C)),
-        _ => (Solid(0xF2, 0xF2, 0xF2), Solid(0x5C, 0x5C, 0x5C)),
+        0 => (Hex(0xED, 0xF3, 0xFB), Hex(0x2C, 0x6C, 0xB0)),
+        1 => (Hex(0xEF, 0xEE, 0xF9), Hex(0x4B, 0x45, 0xA0)),
+        2 => (Hex(0xFD, 0xF1, 0xE7), Hex(0xB4, 0x61, 0x1A)),
+        3 => (Hex(0xEA, 0xF4, 0xF6), Hex(0x1B, 0x6C, 0x7A)),
+        4 => (Hex(0xEA, 0xF6, 0xEE), Hex(0x1B, 0x7A, 0x43)),
+        5 => (Hex(0xFC, 0xEB, 0xEA), Hex(0xB3, 0x26, 0x1E)),
+        6 => (Hex(0xE9, 0xEE, 0xFA), Hex(0x2B, 0x4A, 0x8C)),
+        _ => (Hex(0xF2, 0xF2, 0xF2), Hex(0x5C, 0x5C, 0x5C)),
     };
 
     private static int StableHash(string value)
@@ -162,5 +166,5 @@ public sealed class IntakeFolderNode
         return hash;
     }
 
-    private static SolidColorBrush Solid(byte r, byte g, byte b) => new(Color.FromArgb(0xFF, r, g, b));
+    private static string Hex(byte r, byte g, byte b) => $"#FF{r:X2}{g:X2}{b:X2}";
 }
