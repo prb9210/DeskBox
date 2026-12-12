@@ -182,8 +182,26 @@ public sealed class IntakeQueue
 
         lock (_gate)
         {
-            if (_items.Any(i => string.Equals(i.Path, full, StringComparison.OrdinalIgnoreCase)))
+            IntakeItem? existing = _items.FirstOrDefault(
+                i => string.Equals(i.Path, full, StringComparison.OrdinalIgnoreCase));
+
+            if (existing is not null)
             {
+                // 已经整理过（done）的文件又回到桌面：必须重新排进队列，否则它
+                // 被那条 old 记录挡住，永远进不来（撤销/重新保存都会踩到）。
+                // skipped 是用户明确说「先不整理」，保持跳过，不去打扰他。
+                if (string.Equals(existing.State, "done", StringComparison.Ordinal))
+                {
+                    existing.State = "pending";
+                    existing.Kind = isFolder ? "folder" : "file";
+                    existing.Size = size;
+                    existing.DetectedAt = DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
+                    existing.Suggest = string.Empty;
+                    existing.SuggestReason = string.Empty;
+                    return existing;
+                }
+
+                // 同名的还在排队 / 已被跳过：去重，不再重复登记。
                 return null;
             }
 

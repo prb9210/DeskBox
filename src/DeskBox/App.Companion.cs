@@ -25,10 +25,98 @@ public partial class App
         "08 行政与事务",
     };
 
+    /// <summary>
+    /// 用户 2026-12-12 要求新增的「个人资料」格子：名字固定 4 个汉字，与 8 个业务
+    /// 格子并列。**不接进自动分类**（个人词会跟工作台账抢文件），只做手动落点。
+    /// 子目录在这里写死，装机/升级时由 <see cref="TryEnsurePersonalLibraryCell"/>
+    /// 一次性建出来并补一个格子。
+    /// </summary>
+    private const string PersonalLibraryFolderName = "个人资料";
+
+    private static readonly string[] PersonalLibrarySubfolders =
+    {
+        "01 证件与证明",
+        "02 财务与保险",
+        "03 健康与医疗",
+        "04 家庭与生活",
+        "05 照片与影像",
+        "06 其他个人",
+    };
+
     private void StartCompanionHostAndMapLibrary()
     {
         CompanionProcessHost.StartIfPresent();
         TryQueueCompanionLibraryWidgets();
+        TryEnsurePersonalLibraryCell();
+    }
+
+    /// <summary>
+    /// 「个人资料」格子的一次性迁移：老装机（widgets.created 已存在）不会再走
+    /// 首启映射，所以这里单独补。只跑一次（personal-cell.created 标记），之后
+    /// 用户把格子删掉也不会被反复复活。
+    /// </summary>
+    private void TryEnsurePersonalLibraryCell()
+    {
+        try
+        {
+            string companionDirectory = Path.Combine(AppContext.BaseDirectory, "companion");
+            string configPath = Path.Combine(companionDirectory, "config.json");
+            string markerPath = Path.Combine(companionDirectory, "personal-cell.created");
+            if (!File.Exists(configPath) || File.Exists(markerPath))
+            {
+                return;
+            }
+
+            string library = ReadCompanionLibraryPath(configPath);
+            if (string.IsNullOrWhiteSpace(library) || !Directory.Exists(library))
+            {
+                return;
+            }
+
+            string root = Path.Combine(library, PersonalLibraryFolderName);
+            try
+            {
+                Directory.CreateDirectory(root);
+                foreach (string sub in PersonalLibrarySubfolders)
+                {
+                    Directory.CreateDirectory(Path.Combine(root, sub));
+                }
+            }
+            catch (Exception ex)
+            {
+                Log($"[Companion] personal cell folders failed: {ex.Message}");
+                return;
+            }
+
+            UiDispatcherQueue?.TryEnqueue(DispatcherQueuePriority.Low, async () =>
+            {
+                try
+                {
+                    WidgetManager? manager = WidgetManager;
+                    if (manager is null)
+                    {
+                        // 组件层还没就绪：不写标记，下次启动再补。
+                        return;
+                    }
+
+                    if (!HasWidgetForPath(root))
+                    {
+                        await manager.CreateFolderWidgetAsync(root);
+                        Log($"[Companion] mapped personal cell '{root}'");
+                    }
+
+                    File.WriteAllText(markerPath, DateTime.Now.ToString("s"));
+                }
+                catch (Exception ex)
+                {
+                    Log($"[Companion] personal cell widget failed: {ex.Message}");
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Log($"[Companion] personal cell skipped: {ex.Message}");
+        }
     }
 
     private CompanionPanelWindow? _companionPanelWindow;
